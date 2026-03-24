@@ -1,3 +1,4 @@
+
 Archivo .sh para descargar simultaneamiente ,as seucencias a emplear, se realiza inicialmente:
 Ingreso al cluster Caldas.
 
