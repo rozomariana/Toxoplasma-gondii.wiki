@@ -25,6 +25,7 @@ fasterq-dump ERR008613/ERR008613.sra --split-files``
 ``fastqc *name.fastq``
 
 4. Descargar y revisar calidad:
+
 ``scp -i bio.pt.pem -P 53841 bio.pt@loginpub-hpc.urosario.edu.co:/home/bio.pt/data/marianarozor/clases/ensamblaje/illumina/ERR008613_1_fastqc.zip /mnt/c/Users/Mariana\ Rozo/Downloads/``
 
 ``scp -i bio.pt.pem -P 53841 bio.pt@loginpub-hpc.urosario.edu.co:/home/bio.pt/data/marianarozor/clases/ensamblaje/illumina/ERR008613_2_fastqc.zip /mnt/c/Users/Mariana\ Rozo/Downloads/``
@@ -38,7 +39,7 @@ Cuando analizamos las imagenes y graficos las colas se cortan si tiene mala cali
 **TEORIA ENSAMBLAJES**
 Cómo vimos en clase, tener un genoma de referencia es clave para muchos de los análisis que queremos hacer para responder preguntas de investigación. Para ello, debemos realizar un ensamblaje. Hoy ensamblaremos el genoma de Escherichia coli y lo vamos a hacer de dos formas, usando secuencias de illumina y de Pacbio.
 
-se usa un bash sbash para que cuando visualise una linea para facilitar la lectura en este caso todo correposnde a lia  isma linea de cpomando pero usando el simbolo facilita que indique al cluster que es una sola linea
+se usa un sbash para que cuando visualise una linea para facilitar la lectura en este caso todo correposnde a lia  isma linea de cpomando pero usando el simbolo facilita que indique al cluster que es una sola linea
 
 -Creo el genoma de referencia
 -Siempre mapeo contra mi genoma
@@ -59,6 +60,7 @@ Kmers: 4 mers = Fragmentos de 4 nucleotidos
 Codigo kmer.sh:
 ``#!/bin/bash
 #SBATCH -p normal #Particion (cola)
+
 #SBATCH -N 1 # Numero de nodos
 #SBATCH -n 2 # Numero de nucleos
 #SBATCH -t 0-00:5 # limite de tiempo (D-HH:MM)
@@ -124,10 +126,11 @@ Kmer despues del corte:
 #SBATCH -o salida.out # Salida STDOUT
 #SBATCH -e error.err # Salida STDERR
 #SBATCH --mail-user=mariana.rozor@urosario.edu.co #Direccion e-mail a donde notificar el estado del trabajo
-#SBATCH --mail-type=ALL #Especifica que eventos notificar al correo (ALL, BEGIN, END, REQUEUE, FAIL)
+#SBATCH --mail-type=ALL #Especifica que eventos notificar al correo (ALL, BEGIN, END, REQUEUE, FAIL)``
 
-module load jellyfish
-jellyfish count -C -m 21 -s 100M -t 4 \
+``module load jellyfish ``
+
+``jellyfish count -C -m 21 -s 100M -t 4 \
 R1_paired.fastq R2_paired.fastq \
 -o after.jf
 jellyfish histo before.jf > after.histo``
