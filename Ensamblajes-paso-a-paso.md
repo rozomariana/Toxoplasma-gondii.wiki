@@ -14,11 +14,10 @@ Ensamblaje de Genoma de _E. coli_
 #SBATCH -o salida.out # Salida STDOUT
 #SBATCH -e error.err # Salida STDERR
 #SBATCH --mail-user=mariana.rozor@urosario.edu.co #Direccion e-mail a donde notificar el estado del trabajo
-#SBATCH --mail-type=ALL #Especifica que eventos notificar al correo (ALL, BEGIN, END, REQUEUE, FAIL)
+#SBATCH --mail-type=ALL #Especifica que eventos notificar al correo (ALL, BEGIN, END, REQUEUE, FAIL)`
 
-module load sratoolkit/3.2.0
-fasterq-dump ERR008613/ERR008613.sra --split-files
-`
+`module load sratoolkit/3.2.0`
+`fasterq-dump ERR008613/ERR008613.sra --split-files`
 3. Obtener archivos .fastqc.zip
 
 `module load fastqc `
