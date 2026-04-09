@@ -1,12 +1,12 @@
 Ensamblaje de Genoma de _E. coli_
 
 1. Descargar
-`module load sratoolkit/3.2.0`
-`prefetch ERR008613`
+``module load sratoolkit/3.2.0``
+``prefetch ERR008613``
 
 2. Transformar el .sra a fastq 
 
-`#!/bin/bash
+``#!/bin/bash
 #SBATCH -p normal #Particion (cola)
 #SBATCH -N 1 # Numero de nodos
 #SBATCH -n 2 # Numero de nucleos
@@ -14,19 +14,19 @@ Ensamblaje de Genoma de _E. coli_
 #SBATCH -o salida.out # Salida STDOUT
 #SBATCH -e error.err # Salida STDERR
 #SBATCH --mail-user=mariana.rozor@urosario.edu.co #Direccion e-mail a donde notificar el estado del trabajo
-#SBATCH --mail-type=ALL #Especifica que eventos notificar al correo (ALL, BEGIN, END, REQUEUE, FAIL)`
+#SBATCH --mail-type=ALL #Especifica que eventos notificar al correo (ALL, BEGIN, END, REQUEUE, FAIL)``
 
-`module load sratoolkit/3.2.0`
-`fasterq-dump ERR008613/ERR008613.sra --split-files`
+``module load sratoolkit/3.2.0``
+``fasterq-dump ERR008613/ERR008613.sra --split-files``
 3. Obtener archivos .fastqc.zip
 
-`module load fastqc `
-`fastqc *name.fastq`
+``module load fastqc ``
+``fastqc *name.fastq``
 
 4. Descargar y revisar calidad:
-` scp -i bio.pt.pem -P 53841 bio.pt@loginpub-hpc.urosario.edu.co:/home/bio.pt/data/marianarozor/clases/ensamblaje/illumina/ERR008613_1_fastqc.zip /mnt/c/Users/Mariana\ Rozo/Downloads/`
+``scp -i bio.pt.pem -P 53841 bio.pt@loginpub-hpc.urosario.edu.co:/home/bio.pt/data/marianarozor/clases/ensamblaje/illumina/ERR008613_1_fastqc.zip /mnt/c/Users/Mariana\ Rozo/Downloads/``
 
-` scp -i bio.pt.pem -P 53841 bio.pt@loginpub-hpc.urosario.edu.co:/home/bio.pt/data/marianarozor/clases/ensamblaje/illumina/ERR008613_2_fastqc.zip /mnt/c/Users/Mariana\ Rozo/Downloads/`
+``scp -i bio.pt.pem -P 53841 bio.pt@loginpub-hpc.urosario.edu.co:/home/bio.pt/data/marianarozor/clases/ensamblaje/illumina/ERR008613_2_fastqc.zip /mnt/c/Users/Mariana\ Rozo/Downloads/``
 
 5. Visualizarlo
 Archivos html: siempre se descargarn con los archivos adicionales porque aasi funcionan ademas eesto se pueden modificar en lenguaje yava
@@ -56,7 +56,7 @@ Teoria de grafos: Toman los reads y los divide en Kmers segun la cantidad de par
 Kmers: 4 mers = Fragmentos de 4 nucleotidos
 
 Codigo kmer.sh:
-`#!/bin/bash
+``#!/bin/bash
 #SBATCH -p normal #Particion (cola)
 #SBATCH -N 1 # Numero de nodos
 #SBATCH -n 2 # Numero de nucleos
@@ -69,8 +69,8 @@ Codigo kmer.sh:
 module load jellyfish
 jellyfish count -C -m 21 -s 100M -t 4 \
 ERR008613_1.fastq ERR008613_2.fastq \
--o before.jf`
-jellyfish histo before.jf > before.histo
+-o before.jf
+jellyfish histo before.jf > before.histo ``
 
 **Codigo para Trimmomatic y cortar singletos**
 Los singletos son un error para el ensamblaje se debe quitar, se usa trimotaic usando la dependecia de java
@@ -93,7 +93,7 @@ Reads: 2×100 bp
 Insert size: ~215 bp
 Coverage: ~600×
 
-`#!/bin/bash
+``#!/bin/bash
 #SBATCH -p normal #Particion (cola)
 #SBATCH -N 1 # Numero de nodos
 #SBATCH -n 2 # Numero de nucleos
@@ -112,10 +112,10 @@ R2_paired.fastq R2_unpaired.fastq \
 ILLUMINACLIP:/opt/ohpc/pub/apps/trimmomatic/0.38/bin/adapters/TruSeq3-PE.fa:2:30:10 \
 LEADING:3 TRAILING:3 \
 SLIDINGWINDOW:4:15 \
-MINLEN:36`
+MINLEN:36``
 
 Kmer despues del corte:
-`#!/bin/bash
+``#!/bin/bash
 #SBATCH -p normal #Particion (cola)
 #SBATCH -N 1 # Numero de nodos
 #SBATCH -n 2 # Numero de nucleos
@@ -129,12 +129,12 @@ module load jellyfish
 jellyfish count -C -m 21 -s 100M -t 4 \
 R1_paired.fastq R2_paired.fastq \
 -o after.jf
-jellyfish histo before.jf > after.histo`
+jellyfish histo before.jf > after.histo``
 
 Codigo para ensamblaje:
 Importante usar el careful ya que  la idea es que se a cuidadoso que corte los singletos y bases de baja calidad es otra de termianr de limpiar
 
-`#!/bin/bash
+``#!/bin/bash
 #SBATCH -p normal #Particion (cola)
 #SBATCH -N 1 # Numero de nodos
 #SBATCH -n 8 # Numero de nucleos
@@ -144,9 +144,8 @@ Importante usar el careful ya que  la idea es que se a cuidadoso que corte los s
 #SBATCH --mail-user=mariana.rozor@urosario.edu.co #Direccion e-mail a donde notificar el estado del trabajo
 #SBATCH --mail-type=ALL #Especifica que eventos notificar al correo (ALL, BEGIN, END, REQUEUE, FAIL)
 
-`module load spades`
-
-``spades.py --careful -1 R1_paired.fastq -2 R2_paired.fastq -o ecoli_illumina``
+module load spades
+spades.py --careful -1 R1_paired.fastq -2 R2_paired.fastq -o ecoli_illumina``
 
 
 
