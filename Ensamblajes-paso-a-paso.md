@@ -20,8 +20,9 @@ module load sratoolkit/3.2.0
 fasterq-dump ERR008613/ERR008613.sra --split-files``
 3. Obtener archivos .fastqc.zip
 
-``module load fastqc 
-fastqc *name.fastq``
+``module load fastqc ``
+
+``fastqc *name.fastq``
 
 4. Descargar y revisar calidad:
 ``scp -i bio.pt.pem -P 53841 bio.pt@loginpub-hpc.urosario.edu.co:/home/bio.pt/data/marianarozor/clases/ensamblaje/illumina/ERR008613_1_fastqc.zip /mnt/c/Users/Mariana\ Rozo/Downloads/``
