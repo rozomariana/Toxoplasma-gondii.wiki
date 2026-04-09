@@ -144,9 +144,10 @@ Importante usar el careful ya que  la idea es que se a cuidadoso que corte los s
 #SBATCH --mail-user=mariana.rozor@urosario.edu.co #Direccion e-mail a donde notificar el estado del trabajo
 #SBATCH --mail-type=ALL #Especifica que eventos notificar al correo (ALL, BEGIN, END, REQUEUE, FAIL)
 
-module load spades
-spades.py --careful -1 R1_paired.fastq -2 R2_paired.fastq -o ecoli_illumina
-`
+`module load spades`
+
+``spades.py --careful -1 R1_paired.fastq -2 R2_paired.fastq -o ecoli_illumina``
+
 
 
 **Tarea de calcular las estadisticas del ensamblaje**.... usar el codigo y analizar los resultados:
