@@ -16,8 +16,8 @@ Ensamblaje de Genoma de _E. coli_
 #SBATCH --mail-user=mariana.rozor@urosario.edu.co #Direccion e-mail a donde notificar el estado del trabajo
 #SBATCH --mail-type=ALL #Especifica que eventos notificar al correo (ALL, BEGIN, END, REQUEUE, FAIL)``
 
-``module load sratoolkit/3.2.0``
-``fasterq-dump ERR008613/ERR008613.sra --split-files``
+module load sratoolkit/3.2.0
+fasterq-dump ERR008613/ERR008613.sra --split-files``
 3. Obtener archivos .fastqc.zip
 
 ``module load fastqc ``
@@ -39,7 +39,7 @@ Cómo vimos en clase, tener un genoma de referencia es clave para muchos de los 
 
 se usa un bash sbash para que cuando visualise una linea para facilitar la lectura en este caso todo correposnde a lia  isma linea de cpomando pero usando el simbolo facilita que indique al cluster que es una sola linea
 
--Creo el genoma de referncia
+-Creo el genoma de referencia
 -Siempre mapeo contra mi genoma
 -Es importante saber cuantas veces se secuencia es deri la COBERTURA
 Definiciones de:
@@ -146,8 +146,6 @@ Importante usar el careful ya que  la idea es que se a cuidadoso que corte los s
 
 module load spades
 spades.py --careful -1 R1_paired.fastq -2 R2_paired.fastq -o ecoli_illumina``
-
-
 
 **Tarea de calcular las estadisticas del ensamblaje**.... usar el codigo y analizar los resultados:
 Correr con salloc o con sbatch dependeindo si el cluster me da o no recursos
