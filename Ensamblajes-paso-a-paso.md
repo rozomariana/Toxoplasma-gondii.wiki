@@ -61,7 +61,6 @@ Codigo kmer.sh:
 
 ``#!/bin/bash
 #SBATCH -p normal #Particion (cola)
-
 #SBATCH -N 1 # Numero de nodos
 #SBATCH -n 2 # Numero de nucleos
 #SBATCH -t 0-00:5 # limite de tiempo (D-HH:MM)
