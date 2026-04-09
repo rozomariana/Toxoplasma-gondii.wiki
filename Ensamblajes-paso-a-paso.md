@@ -1,6 +1,7 @@
 Ensamblaje de Genoma de _E. coli_
 
 1. Descargar
+
 ``module load sratoolkit/3.2.0``
 
 ``prefetch ERR008613``
