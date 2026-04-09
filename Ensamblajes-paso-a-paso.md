@@ -67,9 +67,9 @@ Codigo kmer.sh:
 #SBATCH -o salida.out # Salida STDOUT
 #SBATCH -e error.err # Salida STDERR
 #SBATCH --mail-user=mariana.rozor@urosario.edu.co #Direccion e-mail a donde notificar el estado del trabajo
-#SBATCH --mail-type=ALL #Especifica que eventos notificar al correo (ALL, BEGIN, END, REQUEUE, FAIL)
+#SBATCH --mail-type=ALL #Especifica que eventos notificar al correo (ALL, BEGIN, END, REQUEUE, FAIL)``
 
-module load jellyfish
+``module load jellyfish
 jellyfish count -C -m 21 -s 100M -t 4 \
 ERR008613_1.fastq ERR008613_2.fastq \
 -o before.jf
