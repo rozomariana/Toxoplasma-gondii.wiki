@@ -104,9 +104,10 @@ Coverage: ~600×
 #SBATCH -o salida.out # Salida STDOUT
 #SBATCH -e error.err # Salida STDERR
 #SBATCH --mail-user=mariana.rozor@urosario.edu.co #Direccion e-mail a donde notificar el estado del trabajo
-#SBATCH --mail-type=ALL #Especifica que eventos notificar al correo (ALL, BEGIN, END, REQUEUE, FAIL)
+#SBATCH --mail-type=ALL #Especifica que eventos notificar al correo (ALL, BEGIN, END, REQUEUE, FAIL)``
 
-Module load java11
+``Module load java11``
+
 java -jar /opt/ohpc/pub/apps/trimmomatic/0.38/bin/trimmomatic-0.38.jar PE \
 -phred33 \
 ERR008613_1.fastq ERR008613_2.fastq \
@@ -147,10 +148,11 @@ Importante usar el careful ya que  la idea es que se a cuidadoso que corte los s
 #SBATCH -o salidaensamblaje.out # Salida STDOUT
 #SBATCH -e errorensamblaje.err # Salida STDERR
 #SBATCH --mail-user=mariana.rozor@urosario.edu.co #Direccion e-mail a donde notificar el estado del trabajo
-#SBATCH --mail-type=ALL #Especifica que eventos notificar al correo (ALL, BEGIN, END, REQUEUE, FAIL)
+#SBATCH --mail-type=ALL #Especifica que eventos notificar al correo (ALL, BEGIN, END, REQUEUE, FAIL)``
 
-module load spades
-spades.py --careful -1 R1_paired.fastq -2 R2_paired.fastq -o ecoli_illumina``
+``module load spades``
+
+``spades.py --careful -1 R1_paired.fastq -2 R2_paired.fastq -o ecoli_illumina``
 
 **Tarea de calcular las estadisticas del ensamblaje**.... usar el codigo y analizar los resultados:
 Correr con salloc o con sbatch dependeindo si el cluster me da o no recursos
