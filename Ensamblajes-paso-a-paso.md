@@ -22,7 +22,7 @@ module load sratoolkit/3.2.0
 
 fasterq-dump ERR008613/ERR008613.sra --split-files```
 
-3. Obtener archivos .fastqc.zip
+****3. Obtener archivos .fastqc.zip****
 
 ``module load fastqc ``
 
