@@ -58,6 +58,7 @@ Teoria de grafos: Toman los reads y los divide en Kmers segun la cantidad de par
 Kmers: 4 mers = Fragmentos de 4 nucleotidos
 
 Codigo kmer.sh:
+
 ``#!/bin/bash
 #SBATCH -p normal #Particion (cola)
 
@@ -118,6 +119,7 @@ SLIDINGWINDOW:4:15 \
 MINLEN:36``
 
 Kmer despues del corte:
+
 ``#!/bin/bash
 #SBATCH -p normal #Particion (cola)
 #SBATCH -N 1 # Numero de nodos
