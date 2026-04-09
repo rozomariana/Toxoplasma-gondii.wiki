@@ -2,6 +2,7 @@ Ensamblaje de Genoma de _E. coli_
 
 1. Descargar
 ``module load sratoolkit/3.2.0``
+
 ``prefetch ERR008613``
 
 2. Transformar el .sra a fastq 
@@ -16,8 +17,9 @@ Ensamblaje de Genoma de _E. coli_
 #SBATCH --mail-user=mariana.rozor@urosario.edu.co #Direccion e-mail a donde notificar el estado del trabajo
 #SBATCH --mail-type=ALL #Especifica que eventos notificar al correo (ALL, BEGIN, END, REQUEUE, FAIL)``
 
-module load sratoolkit/3.2.0
-fasterq-dump ERR008613/ERR008613.sra --split-files``
+``module load sratoolkit/3.2.0``
+
+``fasterq-dump ERR008613/ERR008613.sra --split-files``
 3. Obtener archivos .fastqc.zip
 
 ``module load fastqc ``
@@ -108,7 +110,7 @@ Coverage: ~600×
 
 ``Module load java11``
 
-java -jar /opt/ohpc/pub/apps/trimmomatic/0.38/bin/trimmomatic-0.38.jar PE \
+``java -jar /opt/ohpc/pub/apps/trimmomatic/0.38/bin/trimmomatic-0.38.jar PE \
 -phred33 \
 ERR008613_1.fastq ERR008613_2.fastq \
 R1_paired.fastq R1_unpaired.fastq \
