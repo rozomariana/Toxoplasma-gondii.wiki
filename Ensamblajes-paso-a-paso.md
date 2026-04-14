@@ -161,3 +161,8 @@ Importante usar el careful ya que  la idea es que se a cuidadoso que corte los s
 **Tarea de calcular las estadisticas del ensamblaje**.... usar el codigo y analizar los resultados:
 Correr con salloc o con sbatch dependeindo si el cluster me da o no recursos
 `/datacnmat01/ciencias/appsbio/conda/pkgs/quast-5.2.0-py39pl5321h4e691d4_3/opt/quast-5.2.0/quast.py scaffolds.fasta -o quast_results`
+
+
+#ANALISIS ESTADISTICOS DE QUAST:
+Se genera una carpeta de quast y datodos los reportes se puee visualizar en html o en formato .txt
+Se analiza:
