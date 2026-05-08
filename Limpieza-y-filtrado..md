@@ -258,6 +258,7 @@ done
 #SBATCH --mail-type=ALL
 
 module load java11
+module load trimmomatic/0.38
 
 TRATAMIENTOS=("28DPI" "120DPI")
 
@@ -276,7 +277,7 @@ do
         for line in $(cat nombres_archivos.txt)
         do
 
-            java -jar /opt/ohpc/pub/apps/trimmomatic/0.39/bin/trimmomatic-0.39.jar PE \
+            java -jar /opt/ohpc/pub/apps/trimmomatic/0.38/bin/trimmomatic-0.38.jar PE \
             -threads 8 \
             -phred33 \
             filtrado_final/unfixrm_${line}1.cor.fq \
@@ -285,7 +286,7 @@ do
             trimming_final/${line}R1_unpaired.fastq.gz \
             trimming_final/${line}R2_paired.fastq.gz \
             trimming_final/${line}R2_unpaired.fastq.gz \
-            ILLUMINACLIP:/opt/ohpc/pub/apps/trimmomatic/0.39/bin/adapters/NexteraPE-PE.fa:2:30:10 \
+            ILLUMINACLIP:/opt/ohpc/pub/apps/trimmomatic/0.38/adapters/NexteraPE-PE.fa:2:30:10 \
             LEADING:3 \
             TRAILING:3 \
             SLIDINGWINDOW:4:20 \
