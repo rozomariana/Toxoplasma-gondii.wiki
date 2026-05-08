@@ -1,4 +1,9 @@
 ### Flujo de trabajo:
+### WEIMAR DIO QUE REVISALA LA INFO DE CALIDAD COMO CANTIDAD DE ARN Y DEMAS Y SABER SI ES SOLO ARNm o ARNr para saber si debo vfilyrar y que le me 
+* recomienda mejor ursar  primero trimomatic luego mapear 
+*  mejor usar trimity y no Rcorrectr
+*  mejor mapear contra genoma de raton y luego lo que no mapee es lo de toxo... paar eviatar computo...
+
 
 ```
 
@@ -305,6 +310,31 @@ done
 ```
 ``` sbatch trimomatic.sh  ```
 
+
+
+
+### QUITAR ARNr:
+
+Explicación de parámetros clave:--ref: Ruta a los archivos FASTA de SILVA. Puedes añadir múltiples bases de datos.--reads: Se pone dos veces para R1 y R2.--aligned: Nombre para el archivo que contendrá el ARNr detectado (lo que vas a descartar).--other: Nombre para las lecturas limpias (ARNm y otros), que usarás para el mapeo.--fastx: Genera la salida en formato FASTQ.--paired_in: Mantiene ambos archivos de la pareja juntos si uno de los dos es ARNr.
+# 1. Definir rutas a las bases de datos SILVA (ejemplos comunes)
+REF_1="silva-bac-16s-id90.fasta"
+REF_2="silva-euk-18s-id95.fasta"
+REF_3="silva-euk-28s-id98.fasta"
+
+# 2. Ejecutar SortMeRNA
+
+````
+sortmerna --ref $REF_1 --ref $REF_2 --ref $REF_3 \
+          --reads reads_R1.fastq --reads reads_R2.fastq \
+          --workdir ./sortmerna_out \
+          --aligned rRNA_reads \
+          --other non_rRNA_reads \
+          --fastx \
+          --paired_in \
+          --out2 \
+          --threads 8
+
+````
 ### _EXPLICAR Y CORREGIR VERIFICACION DE LOS NOMBRESSSS_
 
 ```grep "^>" mouse_GRCm39.fa | head ```
