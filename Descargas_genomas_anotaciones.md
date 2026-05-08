@@ -6,22 +6,22 @@
 #SBATCH -p normal
 #SBATCH -N 1
 #SBATCH -n 1
-#SBATCH -t 1:00:00
+#SBATCH -t 2:00:00
 #SBATCH -o salida_descarga_genoma.out
 #SBATCH -e error_descarga_genoma.err
 
 DIR_ORIG=/home/bio.pt/data/marianarozor/proyecto/originalgenoma
 DIR_ARCHIV=/home/bio.pt/data/marianarozor/proyecto/archivos
 
-wget -c -P "$DIR_ORIG" "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/006/565/GCF_000006565.2_TGA4/GCF_000006565.2_TGA4_genomic.fna.gz"
-wget -c -P "$DIR_ORIG" "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/006/565/GCF_000006565.2_TGA4/GCF_000006565.2_TGA4_genomic.gtf.gz"
-wget -c -P "$DIR_ORIG" "https://ftp.ensembl.org/pub/release-115/fasta/mus_musculus/dna/Mus_musculus.GRCm39.dna.primary_assembly.fa.gz"
-wget -c -P "$DIR_ORIG" "https://ftp.ensembl.org/pub/release-115/gtf/mus_musculus/Mus_musculus.GRCm39.115.gtf.gz"
+wget -c -O "$DIR_ORIG/toxo_TGA4_genome.fa.gz" "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/006/565/GCF_000006565.2_TGA4/GCF_000$
+wget -c -O "$DIR_ORIG/toxo_TGA4.gtf.gz" "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/006/565/GCF_000006565.2_TGA4/GCF_000006565$
+wget -c -O "$DIR_ORIG/mouse_GRCm39.fa.gz" "https://ftp.ensembl.org/pub/release-115/fasta/mus_musculus/dna/Mus_musculus.GRCm39.dna.pr$
+wget -c -O "$DIR_ORIG/mouse_GRCm39_v115.gtf.gz" "https://ftp.ensembl.org/pub/release-115/gtf/mus_musculus/Mus_musculus.GRCm39.115.gt$
 
-cp "$DIR_ORIG/GCF_000006565.2_TGA4_genomic.fna.gz" "$DIR_ARCHIV/"
-cp "$DIR_ORIG/GCF_000006565.2_TGA4_genomic.gtf.gz" "$DIR_ARCHIV/"
-cp "$DIR_ORIG/Mus_musculus.GRCm39.dna.primary_assembly.fa.gz" "$DIR_ARCHIV/"
-cp "$DIR_ORIG/Mus_musculus.GRCm39.115.gtf.gz" "$DIR_ARCHIV/"
+cp "$DIR_ORIG/toxo_TGA4_genome.fa.gz" "$DIR_ARCHIV/"
+cp "$DIR_ORIG/toxo_TGA4.gtf.gz" "$DIR_ARCHIV/"
+cp "$DIR_ORIG/mouse_GRCm39.fa.gz" "$DIR_ARCHIV/"
+cp "$DIR_ORIG/mouse_GRCm39_v115.gtf.gz" "$DIR_ARCHIV/"
 ```
 
 ---
