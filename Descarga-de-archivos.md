@@ -3,10 +3,15 @@ Archivo .sh para descargar simultaneamiente ,as seucencias a emplear, se realiza
 Ingreso al cluster Caldas.
 
 ```ssh -i bio.pt.pem -p 53841 bio.pt@loginpub-hpc.urosario.edu.co```
+
 ```mkdir proyecto```
+
 ```cd proyecto```
+
 ```mkdir original_fastq```
+
 ```cd original_fastq```
+
 ```nano descargaseqfastq.sh```
 
 Formato archivo .sh:
