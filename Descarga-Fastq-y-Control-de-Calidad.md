@@ -1,21 +1,41 @@
 
-Archivo .sh para descargar simultaneamiente ,as seucencias a emplear, se realiza inicialmente:
+Archivo .sh para descargar simultaneamiente las secueneias a emplear, se realiza inicialmente:
 Ingreso al cluster Caldas.
 
 ```ssh -i bio.pt.pem -p 53841 bio.pt@loginpub-hpc.urosario.edu.co```
 
-```mkdir proyecto```
+Dirección inicial: /home/bio.pt/data/marianarozor
 
-```cd proyecto```
+### Configuración de la estructura de directorios
 
-```mkdir original_fastq```
+```bash
+mkdir proyecto
+cd proyecto
 
-```cd original_fastq```
+mkdir originalgenoma
+mkdir archivos
 
-```nano descargaseqfastq.sh```
+cd archivos
+mkdir 120DPI
+mkdir 28DPI
 
-Formato archivo .sh:
+cd 120DPI
+mkdir muestra1
+mkdir muestra2
+cd ..
 
+cd 28DPI
+mkdir muestra1
+mkdir muestra3
+cd ../..
+
+mkdir original_fastq
+cd original_fastq
+nano descargaseqfastq.sh
+```
+
+### Descargas
+Formato archivo bash descargaseqfastq.sh:
 ```#!/bin/bash
 #SBATCH -p dev
 #SBATCH -N 1
@@ -67,7 +87,45 @@ for f in "$DIR_ORIG"/28DPI_*.fastq.gz; do
 done
   ``` 
 
-Control X: Y enter
-```salloc```
-```sbash descargaseqfastq.sh```
-```squeue descargaseqfastq.sh```
+Control X: Y, enter
+```nohup bash descargasfastq.sh &```
+
+```tail -f nohup.out```
+
+```salloc -N 1 -n 4 -p dev ```
+
+```module load fastqc ```
+
+Por cada carpeta de muestras dentro de cada tratamiento realice lo siguiente:
+
+```fastqc *.fastq.gz ```
+
+```mkdir fastqcbefore ```
+
+```mv *.html fastqcbefore/ ```
+
+### Descarga de archivos .html desde la terminal de mi computador:
+
+```bash
+rsync -rvm -e 'ssh -i bio.pt.pem -p 53841' \
+--include='*/' \
+--include='*fastqcbefore/***' \
+--include='*.html' \
+--exclude='*' \
+bio.pt@loginpub-hpc.urosario.edu.co:/home/bio.pt/data/marianarozor/proyecto/archivos/ \
+/mnt/c/Users/Mariana\ Rozo/Downloads/
+```
+
+---
+
+### Explicación de los comandos:
+
+*   **`rsync -rvm`**: 
+    *   `r`: Permite que el código viaje a través de todas las subcarpetas (recursivo).
+    *   `v`: Muestra el nombre de los archivos durante la transferencia.
+    *   `m`: Limpia el resultado para evitar que se descarguen carpetas vacías que no contengan archivos `.html`.
+*   **`--include='*/'`**: Otorga permiso de entrar en cualquier nivel de carpetas.
+*   **`--include='*fastqcbefore/***'` e `--include='*.html'`**: Instrucción para buscar específicamente las carpetas `fastqcbefore` y seleccionar todos los archivos con extensión `.html`.
+*   **`--exclude='*'`**: Prohíbe descargar cualquier archivo que no cumpla con las instrucciones de inclusión anteriores.
+
+##Visualización de fastqc.html por R1 y R2 (De cada muestra) [fastqcbefore]("RUTAACCESOCARPETA")
