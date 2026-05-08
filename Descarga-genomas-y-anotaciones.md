@@ -41,3 +41,4 @@ nohup bash descargas_genomas.sh &
 tail -f nohup.out
 gunzip *.gz
 ```
+
