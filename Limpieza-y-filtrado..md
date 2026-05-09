@@ -414,8 +414,8 @@ REFERENCIA CON LA QUE ME ESTOY GUIANDO: Se creó un genoma de referencia persona
 | **Tratamiento de Homólogos** | Resuelve mejor las lecturas en genes conservados (ej. actinas, tubulinas). | Puede perder información crítica del parásito si se mapea primero contra el ratón. |
 
 > **Análisis de Referencias:**
-> * Basado en la metodología de **[PMC10415529](https://nih.gov)**, el mapeo doble es fundamental para capturar la biología de ambos organismos.
-> * A pesar de las dudas que plantea la segmentación en otros contextos como en **[ASM Spectrum 00887-25](https://asm.org)**, la precisión del mapeo dual es preferible para evitar ruidos técnicos en *Toxoplasma*.
+> * Basado en la metodología de **[PMC10415529](https://pmc.ncbi.nlm.nih.gov/articles/PMC11581871/#s2)**, el mapeo doble es fundamental para capturar la biología de ambos organismos.
+> * A pesar de las dudas que plantea la segmentación en otros contextos como en **[ASM Spectrum 00887-25](https://journals.asm.org/doi/10.1128/spectrum.00887-25#sec-2)**, la precisión del mapeo dual es preferible para evitar ruidos técnicos en *Toxoplasma*.
 
 ---
 
@@ -423,8 +423,7 @@ REFERENCIA CON LA QUE ME ESTOY GUIANDO: Se creó un genoma de referencia persona
 
 Para replicar o guiar el procesamiento de estos datos, el repositorio del **Ankarklev Lab** (autores del estudio de mapeo doble) sirve como servidor de referencia para los scripts:
 
-*   **Repositorio GitHub:** [ANKARKLEVLAB / t.gondii_bmdc](https://github.com)
-    *   *Utilidad:* Contiene la lógica para procesar las matrices de conteo y la separación de lecturas tras la alineación dual.
+*   **Repositorio GitHub:** [Revisar_github_](https://github.com/sortmerna/sortmerna) que contiene la lógica para procesar las matrices de conteo y la separación de lecturas tras la alineación dual.
 
 #Para calcular el valor de sjdbOverhang ejemplo:
 ```zcat 28DPI_1_SRR9667917_1.fastq.gz | sed -n '2p' | wc -c ```
@@ -648,7 +647,8 @@ Raíz/
 
 ```
 
-### 
+### Remoción de rRNA despues de la alineación: [Link](https://pmc.ncbi.nlm.nih.gov/articles/PMC7854901/)
+
 
 ### QUITAR ARNr:
 <img width="779" height="538" alt="image" src="https://github.com/user-attachments/assets/43f483ea-97fd-4a2f-bdcf-d78ee9cd68b0" />
@@ -750,5 +750,5 @@ y como la organizació n que tiene taiana en su articulo
 [Tablas_reads_cantidad_mapeos]("https://github.com/gimur/Dual-Transcriptomics-/blob/main/Supplementary-2%20(1).pdf") 
 
 
-[REFERENCIA CODIGOS GITHUH] ("https://github.com/sortmerna/sortmerna")
+
 
