@@ -76,6 +76,26 @@ rm -f tmp_*
 ```
 ``` sbatch Rcorrector.sh  ````
 
+```
+
+Raíz/
+├── 28DPI/
+│   ├── muestra1/   ← Réplica BIOLÓGICA 1
+│   │   ├── corrida1 (R1 + R2)  ← Réplica TÉCNICA
+│   │   └── corrida2 (R1 + R2)  ← Réplica TÉCNICA
+│   └── muestra2/   ← Réplica BIOLÓGICA 2
+│       ├── corrida1 (R1 + R2)
+│       └── corrida2 (R1 + R2)
+└── 120DPI/
+    ├── muestra1/   ← Réplica BIOLÓGICA 1
+    │   ├── corrida1 (R1 + R2)
+    │   └── corrida2 (R1 + R2)
+    └── muestra2/   ← Réplica BIOLÓGICA 2
+        ├── corrida1 (R1 + R2)
+        └── corrida2 (R1 + R2)
+
+```
+
 ### 3. FilterUncorrectabled
 
 Direccion: ```/opt/ohpc/pub/apps/TranscriptomeAssemblyTools ```
@@ -195,7 +215,7 @@ if __name__=="__main__":
 
 Dirección: ```cd /home/bio.pt/data/marianarozor/proyecto/archivos/ ```
 
-```nano FilterUncorrectabled.sh```
+``` nano FilterUncorrectabled.sh ```
 
 ```
 #!/bin/bash
@@ -311,6 +331,7 @@ done
 ``` sbatch trimomatic.sh  ```
 
 
+
 ###  _EXPLICAR Y CORREGIR VERIFICACION DE LOS NOMBRESSSS_
 ```grep "^>" mouse_GRCm39.fa | head ```
 
@@ -376,14 +397,14 @@ NC_031467.1     RefSeq  CDS     12842   13266   .       -       0       gene_id 
 
 ### DECISIÓN DE CUAL FORMA DE MAPEAR EMPLEAR: 
 ### Justificación Metodológica: Mapeo Dual Combinado
-
 El uso de un genoma combinado (hospedero + parásito) en el análisis de **Dual RNA-seq** es la estrategia estándar porque permite que las lecturas "compitan" simultáneamente por ambos genomas, minimizando la asignación errónea (**cross-mapping**) de secuencias conservadas entre el ratón y *Toxoplasma*. Al indexar ambos organismos en un solo archivo, el alineador asigna cada lectura al sitio con mejor puntaje global, evitando que lecturas del parásito se "fuercen" en el genoma del hospedero (o viceversa), lo que garantiza una cuantificación precisa para la expresión diferencial. Este enfoque es el que se aplica en estudios de alta resolución para desglosar la heterogeneidad de la infección, como se detalla en la sección de métodos de **[PMC10415529](https://nih.gov)**.
 
-Se creó un genoma de referencia personalizado combinando Mus musculus GRCm38 y Toxoplasma gondii TGA4.44. Las lecturas se alinearon con el genoma mediante STAR v 2.7.2 y la expresión génica se midió con featureCounts v 2.0.0, utilizando la configuración predeterminada
+REFERENCIA CON LA QUE ME ESTOY GUIANDO: Se creó un genoma de referencia personalizado combinando Mus musculus GRCm38 y Toxoplasma gondii TGA4.44. Las lecturas se alinearon con el genoma mediante STAR v 2.7.2 y la expresión génica se midió con featureCounts v 2.0.0, utilizando la configuración predeterminada
 
 ---
 
 ### Comparación: Genoma Combinado vs. Segmentación (Secuencial)
+
 
 | Característica | **Genoma Combinado (Dual)** | **Segmentación (Mapeo Secuencial)** |
 | :--- | :--- | :--- |
@@ -404,8 +425,6 @@ Para replicar o guiar el procesamiento de estos datos, el repositorio del **Anka
 
 *   **Repositorio GitHub:** [ANKARKLEVLAB / t.gondii_bmdc](https://github.com)
     *   *Utilidad:* Contiene la lógica para procesar las matrices de conteo y la separación de lecturas tras la alineación dual.
-
-
 
 #Para calcular el valor de sjdbOverhang ejemplo:
 ```zcat 28DPI_1_SRR9667917_1.fastq.gz | sed -n '2p' | wc -c ```
@@ -449,12 +468,27 @@ PENSAR COMO HACER ESTO ANTES DE MAPEAR Y QUE SE GUARDE BIEN DONDE SE TIEN QUE GU
 <img width="984" height="283" alt="image" src="https://github.com/user-attachments/assets/7a075594-e243-4d08-9d5c-fc3374416755" />
 
 
+
 ### MAPEO STAR 
-(debo revisar en que formato salieron los archivos de trimitin porque sino fino no corre debo revisar si valen o no compirmidos para coregri los nomrbes ya demas sino la forma de lectura zcat o cat dependiendo sie sta o no comprimido.)
 
-#EXPLICACIÓN DE PARAMETROS:
-Para tu análisis de expresión diferencial de exones y splicing, la configuración ideal combina rigor y sensibilidad. Al mantener --outFilterMatchNminOverLread y --outFilterScoreMinOverLread en 0.6, aseguras que cada lectura mapeada sea de alta calidad, evitando que el "ruido" o errores de secuenciación se cuenten erróneamente como nuevos exones o pseudogenes. Por otro lado, activar --twopassMode Basic es fundamental porque permite a STAR "aprender" las uniones de exones (junctions) reales presentes en tus muestras antes del mapeo definitivo; esto rescata lecturas con cruces difíciles (poco overhang) que el archivo de anotación estándar podría ignorar. En conjunto, estos parámetros garantizan que el conteo de cada exón sea preciso y que los eventos de splicing detectados sean biológicamente reales, proporcionando una base sólida y limpia para herramientas como DEXSeq o rMATS.
+```
+PASO 1: Mapear cada corrida por separado (el script hace esto bien)
+        → corrida1_muestra1_28DPI.bam
+        → corrida2_muestra1_28DPI.bam
 
+PASO 2: FUSIONAR réplicas técnicas (samtools merge) por muestra biológica
+        → muestra1_28DPI_merged.bam   ← corrida1 + corrida2 fusionadas
+        → muestra2_28DPI_merged.bam
+
+PASO 3: CONTAR por muestra biológica (featureCounts / HTSeq)
+        → counts_muestra1_28DPI.txt
+        → counts_muestra2_28DPI.txt
+
+PASO 4: DESeq2 con réplicas biológicas SEPARADAS
+        Grupo 28DPI: muestra1, muestra2   (n=2)
+        Grupo 120DPI: muestra1, muestra2  (n=2)
+```
+Aclaración: debo revisar en que formato salieron los archivos de trimitin porque sino fino no corre debo revisar si valen o no compirmidos para coregri los nomrbes ya demas sino la forma de lectura zcat o cat dependiendo sie sta o no comprimido.)
 
 ```nano mapeoSTAR.sh ```
 
@@ -471,24 +505,31 @@ Para tu análisis de expresión diferencial de exones y splicing, la configuraci
 #SBATCH --mail-type=ALL
 
 module load star/2.7.10b
+
+# Directorio raíz del proyecto (donde se ejecuta el script)
+ROOT_DIR=$(pwd)
+
 TRATAMIENTOS=("28DPI" "120DPI")
 
 for trat in "${TRATAMIENTOS[@]}"
 do
-    cd "$trat"
+    cd "${ROOT_DIR}/${trat}"
+
     for dir_muestra in muestra*/
     do
-        cd "$dir_muestra"
+        cd "${ROOT_DIR}/${trat}/${dir_muestra}"
+
+        # Crear carpeta de resultados de mapeo
         mkdir -p mapeo_star
 
         for line in $(cat nombres_archivos.txt)
         do
             STAR \
             --runThreadN 8 \
-            --genomeDir ../../../STAR_index_dual \
+            --genomeDir ${ROOT_DIR}/STAR_index_dual \
             --readFilesIn \
-            trimming_final/${line}R1_paired.fastq.gz \
-            trimming_final/${line}R2_paired.fastq.gz \
+                trimming_final/${line}R1_paired.fastq.gz \
+                trimming_final/${line}R2_paired.fastq.gz \
             --readFilesCommand zcat \
             --outFileNamePrefix mapeo_star/${line} \
             --outSAMtype BAM SortedByCoordinate \
@@ -497,18 +538,37 @@ do
             --outFilterMatchNminOverLread 0.6 \
             --outFilterMultimapNmax 1
         done
-        cd ..
+
     done
-    cd ..
 done
+```
+
+Explicación: ROOT_DIR=$(pwd) con rutas absolutas en lugar de cd relativo encadenado. Esto elimina el riesgo de perderse si algún paso falla y hace la ruta del índice siempre correcta.
 
 ``` sbatch mapeoSTAR.sh  ```
 
-### SEPARAR LAS SECUENCIAS DE TOXOPLASMA:
 
-``` nano toxo_chr.txt ```
+### SEPARAR LO QUE MAPEO SOLO PARA TOXOPLASMA:
+
+``` nano extract_map_toxo.sh ```
 
 ```
+#!/bin/bash
+#SBATCH -p normal
+#SBATCH -N 1
+#SBATCH -n 8
+#SBATCH --mem=20G
+#SBATCH -t 2-00:00:00
+#SBATCH -o salida_filtro_toxo.out
+#SBATCH -e error_filtro_toxo.err
+#SBATCH --mail-user=mariana.rozor@urosario.edu.co
+#SBATCH --mail-type=ALL
+
+module load samtools
+
+ROOT_DIR=$(pwd)
+
+cat > "${ROOT_DIR}/toxo_chr.txt" << EOF
 NC_031467.1
 NC_031468.1
 NC_031469.1
@@ -519,26 +579,78 @@ NC_031473.1
 NC_031474.1
 NC_031475.1
 NC_031476.1
+EOF
+
+TRATAMIENTOS=("28DPI" "120DPI")
+
+for trat in "${TRATAMIENTOS[@]}"
+do
+    for dir_muestra in ${ROOT_DIR}/${trat}/muestra*/
+    do
+        MAPEO_DIR="${dir_muestra}/mapeo_star"
+        TOXO_DIR="${dir_muestra}/mapeo_only_toxo"
+
+        if [ ! -d "${MAPEO_DIR}" ]; then
+            continue
+        fi
+
+        mkdir -p "${TOXO_DIR}"
+
+        for bam in ${MAPEO_DIR}/*Aligned.sortedByCoord.out.bam
+        do
+            if [ ! -f "${bam}" ]; then
+                continue
+            fi
+
+            BASENAME=$(basename "${bam}" Aligned.sortedByCoord.out.bam)
+
+            samtools index "${bam}"
+
+            samtools view \
+                -h \
+                -b \
+                "${bam}" \
+                $(cat "${ROOT_DIR}/toxo_chr.txt") \
+                > "${TOXO_DIR}/${BASENAME}_only_toxo.bam"
+
+            samtools index "${TOXO_DIR}/${BASENAME}_only_toxo.bam"
+
+        done
+    done
+done
 ```
 
-### COREGIR Y HACER QUE SE HAGA TODO EN UN SOLO CODIGO PRAA NO HACERLO CARPETA POR CARPETA 
-samtools view -b alineado.bam $(cat toxo_chr.txt) > toxo_only.bam
-EJ:
-samtools view -b 28DPI_muestra1.bam $(cat toxo_chr.txt) > 28DPI_muestra1_toxo.bam
 
-### IDEA DESPUES DE MAPEO SOLO GUIA:
-samtools index archivo.bam
-samtools view -h -b -L toxo_chr.txt archivo.bam > filtrado.bam
+### ORGANIZACIÓN HASTA EL MOMENTO
 
+```
+Raíz/
+├── toxo_chr.txt                          ← creado por el script
+├── STAR_index_dual/
+├── 28DPI/
+│   ├── muestra1/
+│   │   ├── mapeo_star/                   ← BAMs originales intactos ✅
+│   │   │   ├── corrida1Aligned.sortedByCoord.out.bam
+│   │   │   └── corrida2Aligned.sortedByCoord.out.bam
+│   │   └── mapeo_only_toxo/              ← nuevo: solo Toxoplasma
+│   │       ├── corrida1_only_toxo.bam
+│   │       └── corrida2_only_toxo.bam
+│   └── muestra2/
+│       ├── mapeo_star/                   ← intacto ✅
+│       └── mapeo_only_toxo/
+└── 120DPI/
+    ├── muestra1/
+    │   ├── mapeo_star/                   ← intacto ✅
+    │   └── mapeo_only_toxo/
+    └── muestra2/
+        ├── mapeo_star/                   ← intacto ✅
+        └── mapeo_only_toxo/
 
+```
 
+### 
 
-<img width="881" height="298" alt="image" src="https://github.com/user-attachments/assets/46fbb645-bcb0-463e-bad8-f19f4dae0ef4" />
-
-
-### BASADO EN EL MAPEO DECIDO SI QUITO O NO RNAr >
-
-## QUITAR ARNr:
+### QUITAR ARNr:
 <img width="779" height="538" alt="image" src="https://github.com/user-attachments/assets/43f483ea-97fd-4a2f-bdcf-d78ee9cd68b0" />
 Tatiana uso el anterior PERO PARA ALGO ANTES DE MAPEAR (NO ENTENDI QUE)...
 
@@ -563,8 +675,9 @@ bowtie2 \
 ```
 
 [SortMeRNA](https://github.com/sortmerna/sortmerna)
+
 Es una de las más usadas para filtrar rRNA.
-Detecta secuencias ribosomales usando bases de datos de: SILVA, RFAM 16S 18S 23S 28S
+Detecta secuencias ribosomales usando bases de datos de:SILVA RFAM  16S 18S 23S 28S
 
 ```
 sortmerna \
@@ -575,24 +688,16 @@ sortmerna \
 --threads 8
 ```
 
-## Codigo que emplee en mi estudio
-#SILVA O USAR LOS RNAfasta de musmculos y de Toxo
+
+# SILVA O USAR LOS rRNAfasta de musmculos y de Toxo
 #find /opt/ -iname "*silva*" 2>/dev/null
-<img width="664" height="221" alt="image" src="https://github.com/user-attachments/assets/7aaa2d8f-cf17-444e-a5ff-f43d78877312" />
+
+<img width="664" height="221" alt="image" src="https://github.com/user-attachments/assets/7aaa2d8f-cf17-444e-a5ff-f43d78877312" 
+
 /opt/ohpc/pub/apps/phyloFlash/3.4/138.1/SILVA_SSU.noLSU.fasta
-#Indexar el rRNA
-#PERO EL PROBLEMA ES QUE ES MEJOR NO USAR TODO SILVA SINO ESTOS: rRNA de: ratón/ y Trypanosoma cruzi nada más. Entonces lo correcto científicamente sería: Crear una base pequeña y específica
 
-con:
-18S
-28S
-5S
-5.8S
-mt-rRNA
-
-de:
-Mus musculus
-T. cruzi
+# Indexar el rRNA
+#PERO EL PROBLEMA ES QUE ES MEJOR NO USAR TODO SILVA SINO ESTOS: rRNA de: ratón y Toxo Nada más. Crear una base pequeña y específica con: 18S 28S 5S 5.8S mt-rRNA de: Mus musculus y Toxo 
 
 ```
 Mus musculus 18S ribosomal RNA fasta
@@ -606,17 +711,14 @@ Trypanosoma cruzi SSU ribosomal RNA fasta
 Trypanosoma cruzi LSU ribosomal RNA fasta
 ```
 
+EJEMPLOS:
 ```
 cat *.fasta > rrna_reference.fasta
-```
-Eso sería muchísimo más preciso y seguro.
-```
+
 /opt/ohpc/pub/apps/phyloFlash/3.4/138.1/SILVA_SSU.noLSU.fasta
 
 bowtie2-build /opt/ohpc/pub/apps/phyloFlash/3.4/138.1/SILVA_SSU.noLSU.fastasilva_ssu
-```
 
-```
 bowtie2 \
 --very-sensitive \
 --end-to-end \
@@ -629,13 +731,24 @@ bowtie2 \
 ```
 
 
-
-
 ### CODIGOS DE LOS CONTEOSS 
 
 
-### Para la presentaci[on de resultados hacer tablas asi>
+
+
+
+
+
+
+### PRESENTACIÓN Y DOCUMENTO IDEAS.
+
+Para la presentación de resultados hacer tablas asi:
+
 <img width="691" height="545" alt="image" src="https://github.com/user-attachments/assets/b13e9586-eb0f-426c-96f8-d3fb1aaf5932" />
 
-y como la organizaci[o n que tiene taiana en su articulo> https://github.com/gimur/Dual-Transcriptomics-/blob/main/Supplementary-2%20(1).pdf 
-en tabals que y cuasntos mapearon
+y como la organizació n que tiene taiana en su articulo 
+[Tablas_reads_cantidad_mapeos]("https://github.com/gimur/Dual-Transcriptomics-/blob/main/Supplementary-2%20(1).pdf") 
+
+
+[REFERENCIA PARA GUIARME DE CODIGOS GITHUH]("https://github.com/sortmerna/sortmerna")
+
