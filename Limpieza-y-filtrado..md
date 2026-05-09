@@ -487,6 +487,54 @@ PASO 4: DESeq2 con réplicas biológicas SEPARADAS
         Grupo 28DPI: muestra1, muestra2   (n=2)
         Grupo 120DPI: muestra1, muestra2  (n=2)
 ```
+
+PASO 2 EJEMPLO:
+<img width="769" height="388" alt="image" src="https://github.com/user-attachments/assets/83f25b8c-afa8-49c5-abda-23ea77859248" />
+
+CODIGO:
+
+``` nano union.replicas.tecnicas.sh ````
+
+```
+#!/bin/bash
+#SBATCH -p normal
+#SBATCH -N 1
+#SBATCH -n 8
+#SBATCH --mem=20G
+#SBATCH -t 1-00:00:00
+#SBATCH -o salida_merge.out
+#SBATCH -e error_merge.err
+#SBATCH --mail-user=mariana.rozor@urosario.edu.co
+#SBATCH --mail-type=ALL
+
+module load samtools
+
+ROOT_DIR=$(pwd)
+TRATAMIENTOS=("28DPI" "120DPI")
+
+for trat in "${TRATAMIENTOS[@]}"
+do
+    for dir_muestra in ${ROOT_DIR}/${trat}/muestra*/
+    do
+        NOMBRE_MUESTRA=$(basename "${dir_muestra}")
+        MAPEO_DIR="${dir_muestra}/mapeo_star"
+        MERGE_DIR="${dir_muestra}/mapeo_merged"
+
+        mkdir -p "${MERGE_DIR}"
+
+        BAM_LIST=$(find "${MAPEO_DIR}" -name "*Aligned.sortedByCoord.out.bam" | tr '\n' ' ')
+
+        samtools merge \
+            -f \
+            -@ 8 \
+            "${MERGE_DIR}/${NOMBRE_MUESTRA}_${trat}_merged.bam" \
+            ${BAM_LIST}
+
+        samtools index "${MERGE_DIR}/${NOMBRE_MUESTRA}_${trat}_merged.bam"
+    done
+done
+
+```
 Aclaración: debo revisar en que formato salieron los archivos de trimitin porque sino fino no corre debo revisar si valen o no compirmidos para coregri los nomrbes ya demas sino la forma de lectura zcat o cat dependiendo sie sta o no comprimido.)
 
 ```nano mapeoSTAR.sh ```
