@@ -542,12 +542,12 @@ do
 done
 ```
 
-Explicación: ROOT_DIR=$(pwd) con rutas absolutas en lugar de cd relativo encadenado. Esto elimina el riesgo de perderse si algún paso falla y hace la ruta del índice siempre correcta.
+**Explicación:** ```ROOT_DIR=$(pwd) ```  con rutas absolutas en lugar de cd relativo encadenado. Esto elimina el riesgo de perderse si algún paso falla y hace la ruta del índice siempre correcta.
 
 ``` sbatch mapeoSTAR.sh  ```
 
 
-### SEPARAR LO QUE MAPEO SOLO PARA TOXOPLASMA:
+### Separarlo mapeado solo pata _Toxoplasma gondii_
 
 ``` nano extract_map_toxo.sh ```
 
@@ -647,17 +647,59 @@ Raíz/
 
 ```
 
-### Remoción de rRNA despues de la alineación: [Link](https://pmc.ncbi.nlm.nih.gov/articles/PMC7854901/)
+### Remoción de rRNA despues de la alineación: [Link](https://pmc.ncbi.nlm.nih.gov/articles/PMC7854901/) Aunque estuve leyendo y no se en que parte es que lo hace...
 
 
-### QUITAR ARNr:
+```
+#!/bin/bash
+#SBATCH -p normal
+#SBATCH -N 1
+#SBATCH -n 8
+#SBATCH --mem=20G
+#SBATCH -t 1-00:00:00
+#SBATCH -o salida_conteo.out
+#SBATCH -e error_conteo.err
+#SBATCH --mail-user=mariana.rozor@urosario.edu.co
+#SBATCH --mail-type=ALL
+
+module load subread  # módulo de featureCounts, verifica el nombre en tu cluster
+ROOT_DIR=$(pwd)
+```
+
+###  Filtrar rRNA y tRNA del GTF de RATÓN (Ensembl)  Y conteo de genes.
+
+```
+grep -v 'gene_biotype "rRNA"'    mouse_GRCm39_v115.gtf | \
+grep -v 'gene_biotype "Mt_rRNA"'                       | \
+grep -v 'gene_biotype "tRNA"'                          | \
+grep -v 'gene_biotype "Mt_tRNA"'                       \
+> mouse_GRCm39_v115_noRibonoTRNA.gtf
+
+grep -v -i 'rRNA\|ribosomal_RNA\|tRNA\|transfer_RNA' toxo_TGA4.gtf > toxo_TGA4_noRibonoTRNA.gtf
+cat mouse_GRCm39_v115_noRibonoTRNA.gtf toxo_TGA4_noRibonoTRNA.gtf > dual_annotation_clean.gtf
+BAM_FILES=$(find ${ROOT_DIR}/28DPI ${ROOT_DIR}/120DPI \
+            -path "*/mapeo_star/*Aligned.sortedByCoord.out.bam" \
+            | tr '\n' ' ')
+
+
+mkdir -p ${ROOT_DIR}/conteos
+featureCounts \
+    -T 8 \
+    -p \
+    --countReadPairs \
+    -a ${ROOT_DIR}/dual_annotation_clean.gtf \
+    -o ${ROOT_DIR}/conteos/counts_dual.txt \
+    ${BAM_FILES}
+```
+
+
+### APUNTES QUITAR ARNr:
 <img width="779" height="538" alt="image" src="https://github.com/user-attachments/assets/43f483ea-97fd-4a2f-bdcf-d78ee9cd68b0" />
+
 Tatiana uso el anterior PERO PARA ALGO ANTES DE MAPEAR (NO ENTENDI QUE)...
 
 ## BOWTIE2
-Bowtie2 (El más versátil)Es el estándar de oro para el filtrado rápido. En expresión diferencial, se usa mucho para "limpiar" los archivos FASTQ antes de la alineación principal.Cómo se usa: Alineas tus lecturas contra una base de datos de ARNr (como SILVA) y te quedas solo con las lecturas que no mapearon.Ventaja: Es extremadamente rápido y consume pocos recursos.
-
-[Bowtie2](https://bowtie-bio.sourceforge.net/bowtie2/index.shtm) + bases de rRNA
+Bowtie2 (El más versátil)Es el estándar de oro para el filtrado rápido. En expresión diferencial, se usa mucho para "limpiar" los archivos FASTQ antes de la alineación principal.Cómo se usa: Alineas tus lecturas contra una base de datos de ARNr (como SILVA) y te quedas solo con las lecturas que no mapearon.Ventaja: Es extremadamente rápido y consume pocos recursos. [Bowtie2](https://bowtie-bio.sourceforge.net/bowtie2/index.shtm) + bases de rRNA
 
 * Estrategia
 * Crear índice de rRNA
@@ -676,8 +718,7 @@ bowtie2 \
 
 [SortMeRNA](https://github.com/sortmerna/sortmerna)
 
-Es una de las más usadas para filtrar rRNA.
-Detecta secuencias ribosomales usando bases de datos de:SILVA RFAM  16S 18S 23S 28S
+Es una de las más usadas para filtrar rRNA. Detecta secuencias ribosomales usando bases de datos de:SILVA RFAM  16S 18S 23S 28S
 
 ```
 sortmerna \
@@ -688,14 +729,17 @@ sortmerna \
 --threads 8
 ```
 
+SILVA O USAR LOS rRNAfasta de musmculos y de Toxo
 
-# SILVA O USAR LOS rRNAfasta de musmculos y de Toxo
-#find /opt/ -iname "*silva*" 2>/dev/null
+```
+find /opt/ -iname "*silva*" 2>/dev/null
+```
 
 <img width="664" height="221" alt="image" src="https://github.com/user-attachments/assets/7aaa2d8f-cf17-444e-a5ff-f43d78877312" 
 
+```
 /opt/ohpc/pub/apps/phyloFlash/3.4/138.1/SILVA_SSU.noLSU.fasta
-
+```
 # Indexar el rRNA
 #PERO EL PROBLEMA ES QUE ES MEJOR NO USAR TODO SILVA SINO ESTOS: rRNA de: ratón y Toxo Nada más. Crear una base pequeña y específica con: 18S 28S 5S 5.8S mt-rRNA de: Mus musculus y Toxo 
 
@@ -704,9 +748,6 @@ Mus musculus 18S ribosomal RNA fasta
 Mus musculus 28S ribosomal RNA fasta
 Mus musculus 5.8S ribosomal RNA fasta
 Mus musculus mitochondrial ribosomal RNA fasta
-```
-
-```
 Trypanosoma cruzi SSU ribosomal RNA fasta
 Trypanosoma cruzi LSU ribosomal RNA fasta
 ```
@@ -729,16 +770,6 @@ bowtie2 \
 --un-conc-gz clean.fastq.gz \
 -S rrna.sam
 ```
-
-
-### CODIGOS DE LOS CONTEOSS 
-
-
-
-
-
-
-
 
 ### PRESENTACIÓN Y DOCUMENTO IDEAS.
 
