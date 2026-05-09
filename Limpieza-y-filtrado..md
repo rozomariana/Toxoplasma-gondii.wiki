@@ -750,5 +750,5 @@ y como la organizació n que tiene taiana en su articulo
 [Tablas_reads_cantidad_mapeos]("https://github.com/gimur/Dual-Transcriptomics-/blob/main/Supplementary-2%20(1).pdf") 
 
 
-[REFERENCIA PARA GUIARME DE CODIGOS GITHUH]("https://github.com/sortmerna/sortmerna")
+[REFERENCIA CODIGOS GITHUH]("https://github.com/sortmerna/sortmerna")
 
