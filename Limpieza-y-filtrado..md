@@ -311,32 +311,7 @@ done
 ``` sbatch trimomatic.sh  ```
 
 
-
-
-### QUITAR ARNr:
-
-Explicación de parámetros clave:--ref: Ruta a los archivos FASTA de SILVA. Puedes añadir múltiples bases de datos.--reads: Se pone dos veces para R1 y R2.--aligned: Nombre para el archivo que contendrá el ARNr detectado (lo que vas a descartar).--other: Nombre para las lecturas limpias (ARNm y otros), que usarás para el mapeo.--fastx: Genera la salida en formato FASTQ.--paired_in: Mantiene ambos archivos de la pareja juntos si uno de los dos es ARNr.
-# 1. Definir rutas a las bases de datos SILVA (ejemplos comunes)
-REF_1="silva-bac-16s-id90.fasta"
-REF_2="silva-euk-18s-id95.fasta"
-REF_3="silva-euk-28s-id98.fasta"
-
-# 2. Ejecutar SortMeRNA
-
-````
-sortmerna --ref $REF_1 --ref $REF_2 --ref $REF_3 \
-          --reads reads_R1.fastq --reads reads_R2.fastq \
-          --workdir ./sortmerna_out \
-          --aligned rRNA_reads \
-          --other non_rRNA_reads \
-          --fastx \
-          --paired_in \
-          --out2 \
-          --threads 8
-
-````
-### _EXPLICAR Y CORREGIR VERIFICACION DE LOS NOMBRESSSS_
-
+###  _EXPLICAR Y CORREGIR VERIFICACION DE LOS NOMBRESSSS_
 ```grep "^>" mouse_GRCm39.fa | head ```
 
 ```
@@ -399,10 +374,45 @@ NC_031467.1     RefSeq  exon    10836   10992   .       -       .       gene_id 
 NC_031467.1     RefSeq  CDS     12842   13266   .       -       0       gene_id "TGME49_287280"; transcript_id "XM_018782006.1"; db_xref "GeneID:7894103"; gbkey "CDS"; locus_tag "TGME49_287280"; note "encoded by transcript TGME49_287280~Predicted trans-membrane domain (TMHMM2.0):34-54:136-159"; orig_transcript_id "gnl|WGS:ABPA|mrna.TGME49_287280"; product "Toxoplasma gondii family C protein"; protein_id "XP_018638641.1"; exon_number "1";
 ```
 
+### DECISIÓN DE CUAL FORMA DE MAPEAR EMPLEAR: 
+### Justificación Metodológica: Mapeo Dual Combinado
+
+El uso de un genoma combinado (hospedero + parásito) en el análisis de **Dual RNA-seq** es la estrategia estándar porque permite que las lecturas "compitan" simultáneamente por ambos genomas, minimizando la asignación errónea (**cross-mapping**) de secuencias conservadas entre el ratón y *Toxoplasma*. Al indexar ambos organismos en un solo archivo, el alineador asigna cada lectura al sitio con mejor puntaje global, evitando que lecturas del parásito se "fuercen" en el genoma del hospedero (o viceversa), lo que garantiza una cuantificación precisa para la expresión diferencial. Este enfoque es el que se aplica en estudios de alta resolución para desglosar la heterogeneidad de la infección, como se detalla en la sección de métodos de **[PMC10415529](https://nih.gov)**.
+
+Se creó un genoma de referencia personalizado combinando Mus musculus GRCm38 y Toxoplasma gondii TGA4.44. Las lecturas se alinearon con el genoma mediante STAR v 2.7.2 y la expresión génica se midió con featureCounts v 2.0.0, utilizando la configuración predeterminada
+
+---
+
+### Comparación: Genoma Combinado vs. Segmentación (Secuencial)
+
+| Característica | **Genoma Combinado (Dual)** | **Segmentación (Mapeo Secuencial)** |
+| :--- | :--- | :--- |
+| **Precisión** | **Alta.** Reduce falsos positivos al evitar el mapeo cruzado entre especies. | **Media/Baja.** El primer genoma mapeado suele "robar" lecturas del segundo. |
+| **Sesgo** | Sin sesgo de prioridad; ambos genomas se evalúan a la vez. | Presenta un fuerte "sesgo de orden" dependiendo de qué genoma se use primero. |
+| **Uso de Recursos** | Requiere mucha memoria RAM (aprox. 40-60GB para STAR con ratón). | Requiere poca RAM, ya que procesa un genoma pequeño a la vez. |
+| **Tratamiento de Homólogos** | Resuelve mejor las lecturas en genes conservados (ej. actinas, tubulinas). | Puede perder información crítica del parásito si se mapea primero contra el ratón. |
+
+> **Análisis de Referencias:**
+> * Basado en la metodología de **[PMC10415529](https://nih.gov)**, el mapeo doble es fundamental para capturar la biología de ambos organismos.
+> * A pesar de las dudas que plantea la segmentación en otros contextos como en **[ASM Spectrum 00887-25](https://asm.org)**, la precisión del mapeo dual es preferible para evitar ruidos técnicos en *Toxoplasma*.
+
+---
+
+### Recursos de Implementación (Scripts)
+
+Para replicar o guiar el procesamiento de estos datos, el repositorio del **Ankarklev Lab** (autores del estudio de mapeo doble) sirve como servidor de referencia para los scripts:
+
+*   **Repositorio GitHub:** [ANKARKLEVLAB / t.gondii_bmdc](https://github.com)
+    *   *Utilidad:* Contiene la lógica para procesar las matrices de conteo y la separación de lecturas tras la alineación dual.
+
+
+
 #Para calcular el valor de sjdbOverhang ejemplo:
 ```zcat 28DPI_1_SRR9667917_1.fastq.gz | sed -n '2p' | wc -c ```
 
 ###  Indexación de genomas. 
+
+EXPLICACION DE PORQUE NO USE Bowtie2  Aunque tanto Bowtie2 como STAR sirven para indexar y alinear, hay una diferencia clave en por qué tu comando es distinto (y probablemente mejor para transcriptómica):1. STAR es un alineador "Spliced"El texto que mencionaste usa Bowtie2, el cual es un alineador "DNA-centric". No maneja bien los splicing (las uniones entre exones donde se corta un intrón).Tu comando STAR está diseñado específicamente para RNA-seq. Al incluir --sjdbGTFfile y --sjdbOverhang 125, le estás enseñando a STAR dónde están las uniones de los genes para que, cuando lea el ARN, sepa cómo saltar de un exón a otro.2. Diferencias en tu comando:dual_genome.fa y dual_annotation.gtf: A diferencia del texto que solo usa el humano (GRCh38), tú estás creando un índice dual. Esto se hace normalmente cuando tienes ARN de dos fuentes (por ejemplo, humano + un virus, o humano + una bacteria) y quieres mapear todo al mismo tiempo para ver qué pertenece a quién.--sjdbOverhang 125: Esto lo optimizaste para el largo de tus lecturas (probablemente de 126 o 150 bp). Bowtie2 no utiliza este parámetro porque no "entiende" de forma nativa las uniones de los exones como lo hace STAR
 
 ``` nano index_genoma.sh ```
 
@@ -442,6 +452,10 @@ PENSAR COMO HACER ESTO ANTES DE MAPEAR Y QUE SE GUARDE BIEN DONDE SE TIEN QUE GU
 ### MAPEO STAR 
 (debo revisar en que formato salieron los archivos de trimitin porque sino fino no corre debo revisar si valen o no compirmidos para coregri los nomrbes ya demas sino la forma de lectura zcat o cat dependiendo sie sta o no comprimido.)
 
+#EXPLICACIÓN DE PARAMETROS:
+Para tu análisis de expresión diferencial de exones y splicing, la configuración ideal combina rigor y sensibilidad. Al mantener --outFilterMatchNminOverLread y --outFilterScoreMinOverLread en 0.6, aseguras que cada lectura mapeada sea de alta calidad, evitando que el "ruido" o errores de secuenciación se cuenten erróneamente como nuevos exones o pseudogenes. Por otro lado, activar --twopassMode Basic es fundamental porque permite a STAR "aprender" las uniones de exones (junctions) reales presentes en tus muestras antes del mapeo definitivo; esto rescata lecturas con cruces difíciles (poco overhang) que el archivo de anotación estándar podría ignorar. En conjunto, estos parámetros garantizan que el conteo de cada exón sea preciso y que los eventos de splicing detectados sean biológicamente reales, proporcionando una base sólida y limpia para herramientas como DEXSeq o rMATS.
+
+
 ```nano mapeoSTAR.sh ```
 
 ```
@@ -449,7 +463,8 @@ PENSAR COMO HACER ESTO ANTES DE MAPEAR Y QUE SE GUARDE BIEN DONDE SE TIEN QUE GU
 #SBATCH -p normal
 #SBATCH -N 1
 #SBATCH -n 8
-#SBATCH -t 6-00:00:00
+#SBATCH --mem=45G
+#SBATCH -t 8-00:00:00
 #SBATCH -o salida_mapeo_star.out
 #SBATCH -e error_mapeo_star.err
 #SBATCH --mail-user=mariana.rozor@urosario.edu.co
@@ -460,19 +475,14 @@ TRATAMIENTOS=("28DPI" "120DPI")
 
 for trat in "${TRATAMIENTOS[@]}"
 do
-
     cd "$trat"
-
     for dir_muestra in muestra*/
     do
-
         cd "$dir_muestra"
-
         mkdir -p mapeo_star
 
         for line in $(cat nombres_archivos.txt)
         do
-
             STAR \
             --runThreadN 8 \
             --genomeDir ../../../STAR_index_dual \
@@ -481,18 +491,16 @@ do
             trimming_final/${line}R2_paired.fastq.gz \
             --readFilesCommand zcat \
             --outFileNamePrefix mapeo_star/${line} \
-            --outSAMtype BAM SortedByCoordinate
-
+            --outSAMtype BAM SortedByCoordinate \
+            --twopassMode Basic \
+            --outFilterScoreMinOverLread 0.6 \
+            --outFilterMatchNminOverLread 0.6 \
+            --outFilterMultimapNmax 1
         done
-
         cd ..
-
     done
-
     cd ..
-
 done
-```
 
 ``` sbatch mapeoSTAR.sh  ```
 
@@ -519,9 +527,115 @@ EJ:
 samtools view -b 28DPI_muestra1.bam $(cat toxo_chr.txt) > 28DPI_muestra1_toxo.bam
 
 ### IDEA DESPUES DE MAPEO SOLO GUIA:
-samtools view -h archivo.bam "TGME49_chrI"
-featureCounts -a toxo_TGA4.gtf
+samtools index archivo.bam
+samtools view -h -b -L toxo_chr.txt archivo.bam > filtrado.bam
+
+
+
+
 <img width="881" height="298" alt="image" src="https://github.com/user-attachments/assets/46fbb645-bcb0-463e-bad8-f19f4dae0ef4" />
 
 
+### BASADO EN EL MAPEO DECIDO SI QUITO O NO RNAr >
+
+## QUITAR ARNr:
+<img width="779" height="538" alt="image" src="https://github.com/user-attachments/assets/43f483ea-97fd-4a2f-bdcf-d78ee9cd68b0" />
+Tatiana uso el anterior PERO PARA ALGO ANTES DE MAPEAR (NO ENTENDI QUE)...
+
+## BOWTIE2
+Bowtie2 (El más versátil)Es el estándar de oro para el filtrado rápido. En expresión diferencial, se usa mucho para "limpiar" los archivos FASTQ antes de la alineación principal.Cómo se usa: Alineas tus lecturas contra una base de datos de ARNr (como SILVA) y te quedas solo con las lecturas que no mapearon.Ventaja: Es extremadamente rápido y consume pocos recursos.
+
+[Bowtie2](https://bowtie-bio.sourceforge.net/bowtie2/index.shtm) + bases de rRNA
+
+* Estrategia
+* Crear índice de rRNA
+* Mapear reads contra rRNA
+* Conservar solo unmapped
+
+```
+bowtie2-build rRNA.fasta rRNA_index
+bowtie2 \
+-x rRNA_index \
+-1 R1.fastq \
+-2 R2.fastq \
+--un-conc limpio.fastq \
+-S ribo.sam
+```
+
+[SortMeRNA](https://github.com/sortmerna/sortmerna)
+Es una de las más usadas para filtrar rRNA.
+Detecta secuencias ribosomales usando bases de datos de: SILVA, RFAM 16S 18S 23S 28S
+
+```
+sortmerna \
+--ref silva-bac-16s-id90.fasta \
+--reads reads.fastq \
+--other reads_no_rRNA.fastq \
+--fastx \
+--threads 8
+```
+
+## Codigo que emplee en mi estudio
+#SILVA O USAR LOS RNAfasta de musmculos y de Toxo
+#find /opt/ -iname "*silva*" 2>/dev/null
+<img width="664" height="221" alt="image" src="https://github.com/user-attachments/assets/7aaa2d8f-cf17-444e-a5ff-f43d78877312" />
+/opt/ohpc/pub/apps/phyloFlash/3.4/138.1/SILVA_SSU.noLSU.fasta
+#Indexar el rRNA
+#PERO EL PROBLEMA ES QUE ES MEJOR NO USAR TODO SILVA SINO ESTOS: rRNA de: ratón/ y Trypanosoma cruzi nada más. Entonces lo correcto científicamente sería: Crear una base pequeña y específica
+
+con:
+18S
+28S
+5S
+5.8S
+mt-rRNA
+
+de:
+Mus musculus
+T. cruzi
+
+```
+Mus musculus 18S ribosomal RNA fasta
+Mus musculus 28S ribosomal RNA fasta
+Mus musculus 5.8S ribosomal RNA fasta
+Mus musculus mitochondrial ribosomal RNA fasta
+```
+
+```
+Trypanosoma cruzi SSU ribosomal RNA fasta
+Trypanosoma cruzi LSU ribosomal RNA fasta
+```
+
+```
+cat *.fasta > rrna_reference.fasta
+```
+Eso sería muchísimo más preciso y seguro.
+```
+/opt/ohpc/pub/apps/phyloFlash/3.4/138.1/SILVA_SSU.noLSU.fasta
+
+bowtie2-build /opt/ohpc/pub/apps/phyloFlash/3.4/138.1/SILVA_SSU.noLSU.fastasilva_ssu
+```
+
+```
+bowtie2 \
+--very-sensitive \
+--end-to-end \
+-x silva_ssu \
+-1 R1.fastq.gz \
+-2 R2.fastq.gz \
+--threads 8 \
+--un-conc-gz clean.fastq.gz \
+-S rrna.sam
+```
+
+
+
+
 ### CODIGOS DE LOS CONTEOSS 
+
+
+### Para la presentaci[on de resultados hacer tablas asi>
+<img width="691" height="545" alt="image" src="https://github.com/user-attachments/assets/b13e9586-eb0f-426c-96f8-d3fb1aaf5932" />
+
+y como la organizaci[o n que tiene taiana en su articulo> https://github.com/gimur/Dual-Transcriptomics-/blob/main/Supplementary-2%20(1).pdf 
+en tabals que y cuasntos mapearon
