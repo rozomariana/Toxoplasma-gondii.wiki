@@ -14,12 +14,6 @@
 #SBATCH --mail-user=mariana.rozor@urosario.edu.co
 #SBATCH --mail-type=ALL
 
-module load subread  # módulo de featureCounts, verifica el nombre en tu cluster
-ROOT_DIR=$(pwd)
-```
-
-
-```
 grep -v 'gene_biotype "rRNA"'    mouse_GRCm39_v115.gtf | \
 grep -v 'gene_biotype "Mt_rRNA"'                       | \
 grep -v 'gene_biotype "tRNA"'                          | \
@@ -28,20 +22,54 @@ grep -v 'gene_biotype "Mt_tRNA"'                       \
 
 grep -v -i 'rRNA\|ribosomal_RNA\|tRNA\|transfer_RNA' toxo_TGA4.gtf > toxo_TGA4_noRibonoTRNA.gtf
 cat mouse_GRCm39_v115_noRibonoTRNA.gtf toxo_TGA4_noRibonoTRNA.gtf > dual_annotation_clean.gtf
+
+```
+
+# CUAL EMPLEO RSEM (articulo base ) o htseq-count (tatiana) ??
+
+```
+nano conteos.sh
+
+#!/bin/bash
+#SBATCH -p dev
+#SBATCH -N 1
+#SBATCH -n 8
+#SBATCH -t 10:00:00
+#SBATCH -o salida_conteo_matrix.out
+#SBATCH -e error_conteo_matrix.err
+#SBATCH --mail-user=mariana.rozor@urosario.edu.co
+#SBATCH --mail-type=ALL
+
+ROOT_DIR=$(pwd)
+#TIENE QUE USAR LOS FILTRASDO DE MAPEO SOLO TOXO
 BAM_FILES=$(find ${ROOT_DIR}/28DPI ${ROOT_DIR}/120DPI \
-            -path "*/mapeo_star/*Aligned.sortedByCoord.out.bam" \
+            -path "*/mapeo_TOXOstar/*Aligned.sortedByCoord.out.bam" \
             | tr '\n' ' ')
 
 
 mkdir -p ${ROOT_DIR}/conteos
-featureCounts \
-    -T 8 \
-    -p \
-    --countReadPairs \
-    -a ${ROOT_DIR}/dual_annotation_clean.gtf \
-    -o ${ROOT_DIR}/conteos/counts_dual.txt \
-    ${BAM_FILES}
+
+APP=/datacnmat01/ciencias/appsbio/conda/envs/appsb/bin
+for line in $(cat nombres_archivos.txt)
+do
+$APP/htseq-count \
+  --format=bam \
+  --order=pos \
+  --mode=intersection-strict \
+  --stranded=reverse \
+  --minaqual=1 \
+  --type=exon \
+  --idattr=gene_id \
+  $line.bam \
+  chr22_with_ERCC92.gtf > ${line}_gene.tsv
+done
+
+join UHR_Rep1_gene.tsv UHR_Rep2_gene.tsv | join - UHR_Rep3_gene.tsv | join - HBR_Rep1_gene.tsv | join - HBR_Rep2_gene.tsv | join - HBR_Rep3_gene.tsv > gene_read_counts_table_all.tsv
+echo "GeneID UHR_Rep1 UHR_Rep2 UHR_Rep3 HBR_Rep1 HBR_Rep2 HBR_Rep3" > header.txt
+cat header.txt gene_read_counts_table_all.tsv > head_gene_read_counts_table_all.tsv
+head -n -5 head_gene_read_counts_table_all.tsv > final_gene_read_counts_table_all.tsv
 ```
+
 
 # El programa tiene una "segunda oportunidad" de revisar esa lectura. Si ve que esa lectura también encaja en un gen del ratón, la marcará como ambigua y la borrará.
 
