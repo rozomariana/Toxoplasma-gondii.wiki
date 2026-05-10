@@ -269,6 +269,10 @@ done
 
 # Separar lo que mapeo solo para _Toxoplasma gondii_
 
+Para el seleccionar solo lo que mapeo contra T. gondii use esto para obtener los IDs de los cromosomas:
+
+``` grep "^>" toxo_TGA4_genome.fa | head ```
+
 ``` nano extract_map_toxo.sh ```
 
 ```
