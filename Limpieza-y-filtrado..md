@@ -1,5 +1,6 @@
-### Flujo de trabajo:
-### WEIMAR DIO QUE REVISALA LA INFO DE CALIDAD COMO CANTIDAD DE ARN Y DEMAS Y SABER SI ES SOLO ARNm o ARNr para saber si debo vfilyrar y que le me 
+# Flujo de trabajo:
+
+WEIMAR DIO QUE REVISALA LA INFO DE CALIDAD COMO CANTIDAD DE ARN Y DEMAS Y SABER SI ES SOLO ARNm o ARNr para saber si debo vfilyrar y que le me 
 * recomienda mejor ursar  primero trimomatic luego mapear 
 *  mejor usar trimity y no Rcorrectr
 *  mejor mapear contra genoma de raton y luego lo que no mapee es lo de toxo... paar eviatar computo...
@@ -27,7 +28,7 @@ DGE y DEU
 
 1. Inicialmente se realizó el inicio de la limpieza con las secuencias fastqc.gz originales ubicadas en cada carpeta por muestras
 
-## Direcciones:
+###  Direcciones:
 ```
 /home/bio.pt/data/marianarozor/proyecto/archivos/120DPI/muestra1/
 
@@ -46,7 +47,9 @@ DGE y DEU
 
 
 ### Organización de directorios
-2. Este codigo se corrió en cada una de las direcciones mencionadas
+
+# Rcorrector
+Este codigo se corrió en cada una de las direcciones mencionadas
 
 ```ls *.fastq.gz | sed -E 's/[12]\.fastq\.gz//' | sort -u > nombres_archivos.txt```
 
@@ -96,7 +99,7 @@ Raíz/
 
 ```
 
-### 3. FilterUncorrectabled
+# FilterUncorrectabled
 
 Direccion: ```/opt/ohpc/pub/apps/TranscriptomeAssemblyTools ```
 
@@ -213,7 +216,7 @@ if __name__=="__main__":
 
 ```
 
-Dirección: ```cd /home/bio.pt/data/marianarozor/proyecto/archivos/ ```
+**Dirección:** ```cd /home/bio.pt/data/marianarozor/proyecto/archivos/ ```
 
 ``` nano FilterUncorrectabled.sh ```
 
@@ -268,7 +271,7 @@ done
 ```
 ``` sbatch FilterUncorrectabled.sh ````
 
-### Trimomatic
+# Trimomatic
 
 ``` nano trimomatic.sh ```
 
@@ -332,7 +335,7 @@ done
 
 
 
-###  _EXPLICAR Y CORREGIR VERIFICACION DE LOS NOMBRESSSS_
+### ** _EXPLICAR Y CORREGIR VERIFICACION DE LOS NOMBRESSSS_**
 ```grep "^>" mouse_GRCm39.fa | head ```
 
 ```
@@ -363,7 +366,7 @@ done
 >NC_031476.1 Toxoplasma gondii ME49 chromosome VIII, whole genome shotgun sequence
 ```
 
-#ANOTACIONES REVISION
+### **#ANOTACIONES REVISION**
 ``` head mouse_GRCm39_v115.gtf ```
 
 ```
@@ -379,7 +382,7 @@ done
 1       havana  transcript      6980784 6981446 .       +       .       gene_id "ENSMUSG00000104385"; gene_version "2"; transcript_id "ENSMUST00000194393"; transcript_version "2"; gene_name "Gm7449"; gene_source "havana"; gene_biotype "processed_pseudogene"; transcript_name "Gm7449-201"; transcript_source "havana"; transcript_biotype "processed_pseudogene"; tag "gencode_basic"; tag "gencode_primary"; tag "Ensembl_canonical"; transcript_support_level "NA (assigned to previous version 1)";
 ```
 
-#TOXO
+### TOXO
 ```head toxo_TGA4.gtf ```
 
 ```
@@ -399,7 +402,7 @@ NC_031467.1     RefSeq  CDS     12842   13266   .       -       0       gene_id 
 ### Justificación Metodológica: Mapeo Dual Combinado
 El uso de un genoma combinado (hospedero + parásito) en el análisis de **Dual RNA-seq** es la estrategia estándar porque permite que las lecturas "compitan" simultáneamente por ambos genomas, minimizando la asignación errónea (**cross-mapping**) de secuencias conservadas entre el ratón y *Toxoplasma*. Al indexar ambos organismos en un solo archivo, el alineador asigna cada lectura al sitio con mejor puntaje global, evitando que lecturas del parásito se "fuercen" en el genoma del hospedero (o viceversa), lo que garantiza una cuantificación precisa para la expresión diferencial. Este enfoque es el que se aplica en estudios de alta resolución para desglosar la heterogeneidad de la infección, como se detalla en la sección de métodos de **[PMC10415529](https://nih.gov)**.
 
-REFERENCIA CON LA QUE ME ESTOY GUIANDO: Se creó un genoma de referencia personalizado combinando Mus musculus GRCm38 y Toxoplasma gondii TGA4.44. Las lecturas se alinearon con el genoma mediante STAR v 2.7.2 y la expresión génica se midió con featureCounts v 2.0.0, utilizando la configuración predeterminada
+# REFERENCIA CON LA QUE ME ESTOY GUIANDO: Se creó un genoma de referencia personalizado combinando Mus musculus GRCm38 y Toxoplasma gondii TGA4.44. Las lecturas se alinearon con el genoma mediante STAR v 2.7.2 y la expresión génica se midió con featureCounts v 2.0.0, utilizando la configuración predeterminada
 
 ---
 
@@ -428,12 +431,12 @@ Para replicar o guiar el procesamiento de estos datos, el repositorio del **Anka
 #Para calcular el valor de sjdbOverhang ejemplo:
 ```zcat 28DPI_1_SRR9667917_1.fastq.gz | sed -n '2p' | wc -c ```
 
-### Indexación de genomas. 
+# Indexación de genomas. 
 
-# Explicación de porque use Bowtie2:
+###  Explicación de porque use Bowtie2:
 Aunque tanto Bowtie2 como STAR sirven para indexar y alinear, hay una diferencia clave en por qué tu comando es distinto (y probablemente mejor para transcriptómica):1. STAR es un alineador "Spliced"El texto que mencionaste usa Bowtie2, el cual es un alineador "DNA-centric". No maneja bien los splicing (las uniones entre exones donde se corta un intrón).Tu comando STAR está diseñado específicamente para RNA-seq. Al incluir --sjdbGTFfile y --sjdbOverhang 125, le estás enseñando a STAR dónde están las uniones de los genes para que, cuando lea el ARN, sepa cómo saltar de un exón a otro.2. Diferencias en tu comando:dual_genome.fa y dual_annotation.gtf: A diferencia del texto que solo usa el humano (GRCh38), tú estás creando un índice dual. Esto se hace normalmente cuando tienes ARN de dos fuentes (por ejemplo, humano + un virus, o humano + una bacteria) y quieres mapear todo al mismo tiempo para ver qué pertenece a quién.--sjdbOverhang 125: Esto lo optimizaste para el largo de tus lecturas (probablemente de 126 o 150 bp). Bowtie2 no utiliza este parámetro porque no "entiende" de forma nativa las uniones de los exones como lo hace STAR
 
-# Explicación de porque no filtre los rRNA y tRNA para la parte de indexación y para el posterior mapeo:
+###  Explicación de porque no filtre los rRNA y tRNA para la parte de indexación y para el posterior mapeo:
 
 Al mantener las secuencias de rRNA y tRNA en el genoma de referencia, evitas el fenómeno conocido como "mapeo forzado". Si borraras estas secuencias del archivo FASTA, las millones de lecturas que provienen de esos genes no encontrarían su ubicación original. Al no tener su sitio exacto, el programa de alineamiento intentaría "encajarlas" a la fuerza en otros genes con secuencias similares, lo que generaría falsos positivos y haría que contaras ruido biológico como si fueran genes reales.Por otro lado, la eficiencia computacional mejora cuando el genoma está completo. Aunque parezca contradictorio, al programa le cuesta mucho menos trabajo y tiempo encontrar el sitio exacto de una lectura de rRNA si su referencia está disponible. Si se la quitas, el software debe realizar cálculos mucho más complejos intentando adivinar dónde posicionar esa lectura, lo que ralentiza el proceso y aumenta el riesgo de error.
 
@@ -467,13 +470,13 @@ STAR \
 
 ``` sbatch index_genoma.sh  ```
 
-### URGENTE CORRGIR Y REVISAR E ACA EN ADELANTE:
+### **URGENTE CORRGIR Y REVISAR E ACA EN ADELANTE:**
 PENSAR COMO HACER ESTO ANTES DE MAPEAR Y QUE SE GUARDE BIEN DONDE SE TIEN QUE GUARDAR CADA ARCHIVO CON LOS NOMBRES CORRERTOS PARA NO CONFUNCDIRMA ADEMAS TENER EN CUENTRA QUE TENGO 2 CORRRIDAS DE LA MISMA  MUESTRA BIOLOGICA
 <img width="984" height="283" alt="image" src="https://github.com/user-attachments/assets/7a075594-e243-4d08-9d5c-fc3374416755" />
 
 
 
-### MAPEO STAR 
+# MAPEO STAR 
 
 ```
 PASO 1: Mapear cada corrida por separado (el script hace esto bien)
@@ -540,7 +543,7 @@ do
 done
 
 ```
-Aclaración: debo revisar en que formato salieron los archivos de trimitin porque sino fino no corre debo revisar si valen o no compirmidos para coregri los nomrbes ya demas sino la forma de lectura zcat o cat dependiendo sie sta o no comprimido.)
+**Aclaración:** debo revisar en que formato salieron los archivos de trimitin porque sino fino no corre debo revisar si valen o no compirmidos para coregri los nomrbes ya demas sino la forma de lectura zcat o cat dependiendo sie sta o no comprimido.)
 
 ```nano mapeoSTAR.sh ```
 
@@ -600,7 +603,7 @@ done
 ``` sbatch mapeoSTAR.sh  ```
 
 
-### Separarlo mapeado solo pata _Toxoplasma gondii_
+# Separar lo que mapeo solo para _Toxoplasma gondii_
 
 ``` nano extract_map_toxo.sh ```
 
@@ -700,7 +703,7 @@ Raíz/
 
 ```
 
-### Remoción de rRNA despues de la alineación: [Link](https://pmc.ncbi.nlm.nih.gov/articles/PMC7854901/) Aunque estuve leyendo y no se en que parte es que lo hace...
+# Filtrar rRNA y tRNA del GTF de RATÓN (Ensembl)  Y conteo de genes. [Link](https://pmc.ncbi.nlm.nih.gov/articles/PMC7854901/) Aunque estuve leyendo y no se en que parte es que lo hace...
 
 
 ```
@@ -719,7 +722,6 @@ module load subread  # módulo de featureCounts, verifica el nombre en tu cluste
 ROOT_DIR=$(pwd)
 ```
 
-###  Filtrar rRNA y tRNA del GTF de RATÓN (Ensembl)  Y conteo de genes.
 
 ```
 grep -v 'gene_biotype "rRNA"'    mouse_GRCm39_v115.gtf | \
@@ -747,10 +749,10 @@ featureCounts \
 
 # El programa tiene una "segunda oportunidad" de revisar esa lectura. Si ve que esa lectura también encaja en un gen del ratón, la marcará como ambigua y la borrará.
 
-Explicación: Cuando la herramienta de conteo (como featureCounts) procesa tus lecturas, lee el GTF combinado como si fuera un solo mapa. Si una lectura mapea en un lugar que "casualmente" existe tanto en el genoma del ratón como en el de Toxo, al tener ambos en el mismo GTF, el programa detecta que esa lectura "cae en dos genes distintos" al mismo tiempo. Al ver esta ambigüedad (multimapping), el programa la descarta automáticamente y no la cuenta.Si usaras solo el GTF de Toxo, el programa no vería el gen del ratón. Por lo tanto, no detectaría la ambigüedad y contaría esa lectura errónea como si fuera de Toxo. Al final, solo tienes que filtrar tu tabla de resultados y quedarte con las filas cuyos IDs correspondan a Toxoplasma; los genes de ratón simplemente aparecerán con sus conteos aparte, permitiéndote ignorarlos con total seguridad de que no "ensuciaron" tus datos del parásito.
+**Explicación: **Cuando la herramienta de conteo (como featureCounts) procesa tus lecturas, lee el GTF combinado como si fuera un solo mapa. Si una lectura mapea en un lugar que "casualmente" existe tanto en el genoma del ratón como en el de Toxo, al tener ambos en el mismo GTF, el programa detecta que esa lectura "cae en dos genes distintos" al mismo tiempo. Al ver esta ambigüedad (multimapping), el programa la descarta automáticamente y no la cuenta.Si usaras solo el GTF de Toxo, el programa no vería el gen del ratón. Por lo tanto, no detectaría la ambigüedad y contaría esa lectura errónea como si fuera de Toxo. Al final, solo tienes que filtrar tu tabla de resultados y quedarte con las filas cuyos IDs correspondan a Toxoplasma; los genes de ratón simplemente aparecerán con sus conteos aparte, permitiéndote ignorarlos con total seguridad de que no "ensuciaron" tus datos del parásito.
 Se prioriza la exclusividad me interesa que lo que encuentre sea exclusivo para el parásito. Si una secuencia es idéntica en el ratón y en el parásito, no tengo forma de saber de quién es es mejor excluirla.
 
-### Filtrar genes de raton de la matrix de conteo. (TOCA REVISAR SI LO HAGO POR MUESTRAS CARPETAS A MANO O LO HAGO EN CODIGO PERO QUE SI ES EN CODIGO .SH ES MEJOR PERO PODRIA ACOMIDA R EL DCODIGO PARA QUE NO SE ME GENEREN UN MONTON DE ARCJIVOS INTERMEDIOS EN EL PROCESO)
+# Filtrar genes de raton de la matrix de conteo. (**TOCA REVISAR SI LO HAGO POR MUESTRAS CARPETAS A MANO O LO HAGO EN CODIGO PERO QUE SI ES EN CODIGO .SH ES MEJOR PERO PODRIA ACOMIDA R EL DCODIGO PARA QUE NO SE ME GENEREN UN MONTON DE ARCJIVOS INTERMEDIOS EN EL PROCESO)**
 
 ``` head -n 10 tu_archivo_de_conteos.txt ```
 
@@ -762,7 +764,7 @@ grep "^TG o patron_genes_toxo" tu_archivo_de_conteos.txt >> matriz_final_toxo.tx
 <img width="541" height="394" alt="image" src="https://github.com/user-attachments/assets/df568e04-3398-45ea-957b-5d3fb6dd226d" />
 
 
-### Análisis de expresión diferencial de genes... R estudio pensar en el codigo.
+# Análisis de expresión diferencial de genes... R estudio pensar en el codigo.
 
 
 
