@@ -740,6 +740,27 @@ featureCounts \
     ${BAM_FILES}
 ```
 
+# El programa tiene una "segunda oportunidad" de revisar esa lectura. Si ve que esa lectura también encaja en un gen del ratón, la marcará como ambigua y la borrará.
+
+Explicación: Cuando la herramienta de conteo (como featureCounts) procesa tus lecturas, lee el GTF combinado como si fuera un solo mapa. Si una lectura mapea en un lugar que "casualmente" existe tanto en el genoma del ratón como en el de Toxo, al tener ambos en el mismo GTF, el programa detecta que esa lectura "cae en dos genes distintos" al mismo tiempo. Al ver esta ambigüedad (multimapping), el programa la descarta automáticamente y no la cuenta.Si usaras solo el GTF de Toxo, el programa no vería el gen del ratón. Por lo tanto, no detectaría la ambigüedad y contaría esa lectura errónea como si fuera de Toxo. Al final, solo tienes que filtrar tu tabla de resultados y quedarte con las filas cuyos IDs correspondan a Toxoplasma; los genes de ratón simplemente aparecerán con sus conteos aparte, permitiéndote ignorarlos con total seguridad de que no "ensuciaron" tus datos del parásito.
+Se prioriza la exclusividad me interesa que lo que encuentre sea exclusivo para el parásito. Si una secuencia es idéntica en el ratón y en el parásito, no tengo forma de saber de quién es es mejor excluirla.
+
+### Filtrar genes de raton de la matrix de conteo. (TOCA REVISAR SI LO HAGO POR MUESTRAS CARPETAS A MANO O LO HAGO EN CODIGO PERO QUE SI ES EN CODIGO .SH ES MEJOR PERO PODRIA ACOMIDA R EL DCODIGO PARA QUE NO SE ME GENEREN UN MONTON DE ARCJIVOS INTERMEDIOS EN EL PROCESO)
+
+``` head -n 10 tu_archivo_de_conteos.txt ```
+
+``` cut -f1 tu_archivo_de_conteos.txt | cut -c1-5 | sort | uniq ```
+#Filtro final:
+head -n 1 tu_archivo_de_conteos.txt > matriz_final_toxo.txt
+grep "^TG o patron_genes_toxo" tu_archivo_de_conteos.txt >> matriz_final_toxo.txt
+
+<img width="541" height="394" alt="image" src="https://github.com/user-attachments/assets/df568e04-3398-45ea-957b-5d3fb6dd226d" />
+
+
+### Análisis de expresión diferencial de genes... R estudio pensar en el codigo.
+
+
+
 
 ### APUNTES QUITAR ARNr:
 <img width="779" height="538" alt="image" src="https://github.com/user-attachments/assets/43f483ea-97fd-4a2f-bdcf-d78ee9cd68b0" />
