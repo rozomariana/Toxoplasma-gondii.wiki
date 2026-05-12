@@ -46,9 +46,7 @@ BAM_FILES=$(find ${ROOT_DIR}/28DPI ${ROOT_DIR}/120DPI \
             -path "*/mapeo_TOXOstar/*Aligned.sortedByCoord.out.bam" \
             | tr '\n' ' ')
 
-
 mkdir -p ${ROOT_DIR}/conteos
-
 APP=/datacnmat01/ciencias/appsbio/conda/envs/appsb/bin
 for line in $(cat nombres_archivos.txt)
 do
@@ -68,6 +66,18 @@ join UHR_Rep1_gene.tsv UHR_Rep2_gene.tsv | join - UHR_Rep3_gene.tsv | join - HBR
 echo "GeneID UHR_Rep1 UHR_Rep2 UHR_Rep3 HBR_Rep1 HBR_Rep2 HBR_Rep3" > header.txt
 cat header.txt gene_read_counts_table_all.tsv > head_gene_read_counts_table_all.tsv
 head -n -5 head_gene_read_counts_table_all.tsv > final_gene_read_counts_table_all.tsv
+
+rsem-calculate-expression \
+    --num-threads 8 \
+    --paired-end \
+    --strandedness reverse \
+    --star \
+    --star-gzipped-read-file \
+    lecturas_R1.fastq.gz lecturas_R2.fastq.gz \
+    /ruta/salida/referencia/nombre_prefijo \
+    /ruta/resultados/nombre_muestra
+
+
 ```
 
 
