@@ -63,6 +63,8 @@ done
 
 ```  sbatch conteos_genes.sh ```
 
+# FeatureCounts.
+
 ### URGENTE Conteo Exones: (PREGUNTARLÑE A LLA PROFE PORQUE NO ENCUENTRO FEATURECOUNTS O SINO ME VA TOCAR HACER COMO LO PLANEABA CON LSO SCRIPBS DE  DEXSeq porque es e si me sirve para despues para lo de isoformas  pero  la cosa es que no encuentro los scribs.py entonces tampco tengo mucho tiempo para ternminar estos proyectosss.....
 
 
