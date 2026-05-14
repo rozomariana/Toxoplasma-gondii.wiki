@@ -1,101 +1,80 @@
-
-# Filtrar rRNA y tRNA del GTF de RATÓN (Ensembl)  Y conteo de genes. [Link](https://pmc.ncbi.nlm.nih.gov/articles/PMC7854901/) Aunque estuve leyendo y no se en que parte es que lo hace...
-
-
-```
-#!/bin/bash
-#SBATCH -p normal
-#SBATCH -N 1
-#SBATCH -n 8
-#SBATCH --mem=20G
-#SBATCH -t 1-00:00:00
-#SBATCH -o salida_conteo.out
-#SBATCH -e error_conteo.err
-#SBATCH --mail-user=mariana.rozor@urosario.edu.co
-#SBATCH --mail-type=ALL
-
-grep -v 'gene_biotype "rRNA"'    mouse_GRCm39_v115.gtf | \
-grep -v 'gene_biotype "Mt_rRNA"'                       | \
-grep -v 'gene_biotype "tRNA"'                          | \
-grep -v 'gene_biotype "Mt_tRNA"'                       \
-> mouse_GRCm39_v115_noRibonoTRNA.gtf
-
-grep -v -i 'rRNA\|ribosomal_RNA\|tRNA\|transfer_RNA' toxo_TGA4.gtf > toxo_TGA4_noRibonoTRNA.gtf
-cat mouse_GRCm39_v115_noRibonoTRNA.gtf toxo_TGA4_noRibonoTRNA.gtf > dual_annotation_clean.gtf
-
-```
+¿Para qué se prepara la referencia?
+RSEM no lee el archivo GTF directamente durante el conteo. En la preparación, RSEM extrae las secuencias de los transcritos del archivo FASTA usando las coordenadas del GTF y construye un índice (similar al de STAR, pero para transcritos). Sin este paso, el comando de conteo no sabe qué secuencia corresponde a qué gen.
 
 # CUAL EMPLEO RSEM (articulo base ) o htseq-count (tatiana) ??
 
 ```
 nano conteos.sh
-
 #!/bin/bash
-#SBATCH -p dev
+#SBATCH -p normal
 #SBATCH -N 1
 #SBATCH -n 8
-#SBATCH -t 10:00:00
-#SBATCH -o salida_conteo_matrix.out
-#SBATCH -e error_conteo_matrix.err
+#SBATCH --mem=40G
+#SBATCH -t 2-00:00:00
+#SBATCH -o salida_rsem.out
+#SBATCH -e error_rsem.err
 #SBATCH --mail-user=mariana.rozor@urosario.edu.co
 #SBATCH --mail-type=ALL
 
+module load rsem/1.3.3
+
 ROOT_DIR=$(pwd)
-#TIENE QUE USAR LOS FILTRASDO DE MAPEO SOLO TOXO
-BAM_FILES=$(find ${ROOT_DIR}/28DPI ${ROOT_DIR}/120DPI \
-            -path "*/mapeo_TOXOstar/*Aligned.sortedByCoord.out.bam" \
-            | tr '\n' ' ')
+# Usamos el FASTA de Toxo y el GTF que filtramos sin rRNA/tRNA
+GENOME_FA="${ROOT_DIR}/toxo_TGA4_genome.fa"
+GTF="${ROOT_DIR}/toxo_TGA4_noRibonoTRNA.gtf"
+RSEM_REF_DIR="${ROOT_DIR}/rsem_ref_toxo"
 
-mkdir -p ${ROOT_DIR}/conteos
-APP=/datacnmat01/ciencias/appsbio/conda/envs/appsb/bin
-for line in $(cat nombres_archivos.txt)
-do
-$APP/htseq-count \
-  --format=bam \
-  --order=pos \
-  --mode=intersection-strict \
-  --stranded=reverse \
-  --minaqual=1 \
-  --type=exon \
-  --idattr=gene_id \
-  $line.bam \
-  chr22_with_ERCC92.gtf > ${line}_gene.tsv
+mkdir -p "${RSEM_REF_DIR}"
+
+# 1. PREPARACIÓN DE LA REFERENCIA (Solo se hace una vez)
+if [ ! -f "${RSEM_REF_DIR}/ref.transcripts.fa" ]; then
+    rsem-prepare-reference \
+        --gtf "$GTF" \
+        --num-threads 8 \
+        "$GENOME_FA" \
+        "${RSEM_REF_DIR}/ref"
+fi
+
+# 2. BUCLE DE CONTEO
+TRATAMIENTOS=("28DPI" "120DPI")
+
+for trat in "${TRATAMIENTOS[@]}"; do
+    for dir_muestra in ${ROOT_DIR}/${trat}/muestra*/; do
+        
+        # Carpeta donde están los BAMs que filtramos con samtools
+        INPUT_DIR="${dir_muestra}/mapeo_only_toxo"
+        # Carpeta nueva para los resultados de RSEM
+        OUTPUT_DIR="${dir_muestra}/rsem_toxo"
+        
+        [ ! -d "${INPUT_DIR}" ] && continue
+        mkdir -p "${OUTPUT_DIR}"
+
+        # Buscamos los archivos _trans_toxo.bam que generamos antes
+        for bam in "${INPUT_DIR}"/*_trans_toxo.bam; do
+            [ ! -f "$bam" ] && continue
+            
+            line=$(basename "$bam" _trans_toxo.bam)
+
+            # Ejecución de RSEM
+            # Nota: He dejado --strandedness reverse que es lo común en Illumina (TruSeq)
+            # Si tu kit no es stranded, cámbialo a 'none'.
+            rsem-calculate-expression \
+                --num-threads 8 \
+                --paired-end \
+                --strandedness none \
+                --bam \
+                --no-bam-output \
+                --estimate-rspd \
+                "$bam" \
+                "${RSEM_REF_DIR}/ref" \
+                "${OUTPUT_DIR}/${line}"
+        done
+    done
 done
-
-join UHR_Rep1_gene.tsv UHR_Rep2_gene.tsv | join - UHR_Rep3_gene.tsv | join - HBR_Rep1_gene.tsv | join - HBR_Rep2_gene.tsv | join - HBR_Rep3_gene.tsv > gene_read_counts_table_all.tsv
-echo "GeneID UHR_Rep1 UHR_Rep2 UHR_Rep3 HBR_Rep1 HBR_Rep2 HBR_Rep3" > header.txt
-cat header.txt gene_read_counts_table_all.tsv > head_gene_read_counts_table_all.tsv
-head -n -5 head_gene_read_counts_table_all.tsv > final_gene_read_counts_table_all.tsv
-
-rsem-calculate-expression \
-    --num-threads 8 \
-    --paired-end \
-    --strandedness reverse \
-    --star \
-    --star-gzipped-read-file \
-    lecturas_R1.fastq.gz lecturas_R2.fastq.gz \
-    /ruta/salida/referencia/nombre_prefijo \
-    /ruta/resultados/nombre_muestra
-
-
 ```
 
 
-# El programa tiene una "segunda oportunidad" de revisar esa lectura. Si ve que esa lectura también encaja en un gen del ratón, la marcará como ambigua y la borrará.
 
-**Explicación: **Cuando la herramienta de conteo (como featureCounts) procesa tus lecturas, lee el GTF combinado como si fuera un solo mapa. Si una lectura mapea en un lugar que "casualmente" existe tanto en el genoma del ratón como en el de Toxo, al tener ambos en el mismo GTF, el programa detecta que esa lectura "cae en dos genes distintos" al mismo tiempo. Al ver esta ambigüedad (multimapping), el programa la descarta automáticamente y no la cuenta.Si usaras solo el GTF de Toxo, el programa no vería el gen del ratón. Por lo tanto, no detectaría la ambigüedad y contaría esa lectura errónea como si fuera de Toxo. Al final, solo tienes que filtrar tu tabla de resultados y quedarte con las filas cuyos IDs correspondan a Toxoplasma; los genes de ratón simplemente aparecerán con sus conteos aparte, permitiéndote ignorarlos con total seguridad de que no "ensuciaron" tus datos del parásito.
-Se prioriza la exclusividad me interesa que lo que encuentre sea exclusivo para el parásito. Si una secuencia es idéntica en el ratón y en el parásito, no tengo forma de saber de quién es es mejor excluirla.
-
-# Filtrar genes de raton de la matrix de conteo. (**TOCA REVISAR SI LO HAGO POR MUESTRAS CARPETAS A MANO O LO HAGO EN CODIGO PERO QUE SI ES EN CODIGO .SH ES MEJOR PERO PODRIA ACOMIDA R EL DCODIGO PARA QUE NO SE ME GENEREN UN MONTON DE ARCJIVOS INTERMEDIOS EN EL PROCESO)**
-
-``` head -n 10 tu_archivo_de_conteos.txt ```
-
-``` cut -f1 tu_archivo_de_conteos.txt | cut -c1-5 | sort | uniq ```
-#Filtro final:
-head -n 1 tu_archivo_de_conteos.txt > matriz_final_toxo.txt
-grep "^TG o patron_genes_toxo" tu_archivo_de_conteos.txt >> matriz_final_toxo.txt
-
-<img width="541" height="394" alt="image" src="https://github.com/user-attachments/assets/df568e04-3398-45ea-957b-5d3fb6dd226d" />
 
 
 # Análisis de expresión diferencial de genes... R estudio pensar en el codigo.
