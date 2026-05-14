@@ -181,32 +181,32 @@ PASO 2 EJEMPLO:
 #SBATCH -e error_mapeo_star.err
 #SBATCH --mail-user=mariana.rozor@urosario.edu.co
 #SBATCH --mail-type=ALL
+
 module load star/2.7.10b
 ROOT_DIR=$(pwd)
 TRATAMIENTOS=("28DPI" "120DPI")
-for trat in "${TRATAMIENTOS[@]}"
-do
-    cd "${ROOT_DIR}/${trat}"
-    for dir_muestra in muestra*/
-    do
-        cd "${ROOT_DIR}/${trat}/${dir_muestra}"
+
+for trat in "${TRATAMIENTOS[@]}"; do
+    cd "${ROOT_DIR}/${trat}" || exit
+
+    for dir_muestra in muestra*/; do
+        # Corregida la sangría aquí para que esté alineada con su bucle
+        cd "${ROOT_DIR}/${trat}/${dir_muestra}" || exit
         mkdir -p mapeo_star
-        for line in $(cat nombres_archivos.txt)
-        do
+
+        for line in $(cat nombres_archivos.txt); do
             STAR \
-            --runThreadN 8 \
-            --genomeDir ${ROOT_DIR}/STAR_index_dual \
-            --readFilesIn \
-                trimming_final/${line}R1_paired.fastq.gz \
-                trimming_final/${line}R2_paired.fastq.gz \
-            --readFilesCommand zcat \
-            --outFileNamePrefix mapeo_star/${line} \
-            --outSAMtype BAM SortedByCoordinate \
-            --quantMode TranscriptomeSAM \
-            --twopassMode Basic \
-            --outFilterScoreMinOverLread 0.6 \
-            --outFilterMatchNminOverLread 0.6 \
-            --outFilterMultimapNmax 1
+                --runThreadN 8 \
+                --genomeDir "${ROOT_DIR}/STAR_index_dual" \
+                --readFilesIn "trimming_final/${line}R1_paired.fastq.gz" "trimming_final/${line}R2_paired.fastq.gz" \
+                --readFilesCommand zcat \
+                --outFileNamePrefix "mapeo_star/${line}" \
+                --outSAMtype BAM SortedByCoordinate \
+                --quantMode TranscriptomeSAM \
+                --twopassMode Basic \
+                --outFilterScoreMinOverLread 0.6 \
+                --outFilterMatchNminOverLread 0.6 \
+                --outFilterMultimapNmax 1
         done
     done
 done
@@ -327,34 +327,10 @@ Raíz/
 ### CODIGO TODO JUNTO porque debia haebr obtenido 21 mapeo star con trasnwitos algo asi y luego fulitar ese con cormosomas de toxo y adi si havcer lo de conteos
 
 
-#!/bin/bash
-#SBATCH -p normal
-#SBATCH -N 1
-#SBATCH -n 8
-#SBATCH --mem=45G
-#SBATCH -t 8-00:00:00
-#SBATCH -o salida_mapeo_star.out
-#SBATCH -e error_mapeo_star.err
-#SBATCH --mail-user=mariana.rozor@urosario.edu.co
-#SBATCH --mail-type=ALL
 
-module load star/2.7.10b
-module load samtools
-module load rsem
 
-ROOT_DIR=$(pwd)
-TRATAMIENTOS=("28DPI" "120DPI")
-GTF="${ROOT_DIR}/dual_annotation_clean.gtf"
-GENOME_FA="${ROOT_DIR}/dual_genome.fa"
 
-# 1. PREPARACIÓN DE LISTAS Y REFERENCIAS (Solo una vez)
-# Lista de cromosomas de Toxo
-echo "NC_031467.1 NC_031468.1 NC_031469.1 NC_031470.1 NC_031471.1 NC_031472.1 NC_031473.1 NC_031474.1 NC_031475.1 NC_031476.1" > "${ROOT_DIR}/toxo_chr.txt"
 
-# Lista de transcritos de Toxo (EXCLUYENDO rRNA y tRNA del GTF nuevo)
-grep -E "NC_03146[7-9]\.1|NC_03147[0-6]\.1" "$GTF" | \
-grep -viE "rRNA|tRNA" | \
-grep -oP 'transcript_id "\K[^"]+' | sort -u > "${ROOT_DIR}/toxo_transcripts_clean.txt"
 
 # Preparar referencia RSEM
 RSEM_REF="${ROOT_DIR}/rsem_ref"
@@ -363,53 +339,9 @@ if [ ! -f "${RSEM_REF}/ref.chrlist" ]; then
     rsem-prepare-reference --gtf "$GTF" --num-threads 8 "$GENOME_FA" "${RSEM_REF}/ref"
 fi
 
-# 2. BUCLE PRINCIPAL: MAPEO -> FILTRADO -> CONTEO
-for trat in "${TRATAMIENTOS[@]}"
-do
-    for dir_muestra in "${ROOT_DIR}/${trat}"/muestra*/
-    do
-        cd "$dir_muestra"
-        mkdir -p mapeo_star mapeo_only_toxo rsem_toxo
-        
-        for line in $(cat nombres_archivos.txt)
-        do
-            # --- A. MAPEO CON STAR ---
-           
- # Bucle de Mapeo con STAR
-for line in $(cat nombres_archivos.txt)
-do
-    STAR \
-        --runThreadN 8 \
-        --genomeDir "${ROOT_DIR}/STAR_index_dual" \
-        --readFilesIn "trimming_final/${line}R1_paired.fastq.gz" "trimming_final/${line}R2_paired.fastq.gz" \
-        --readFilesCommand zcat \
-        --outFileNamePrefix "mapeo_star/${line}" \
-        --outSAMtype BAM SortedByCoordinate \
-        --quantMode TranscriptomeSAM \
-        --twopassMode Basic \
-        --outFilterScoreMinOverLread 0.6 \
-        --outFilterMatchNminOverLread 0.6 \
-        --outFilterMultimapNmax 1
-done
 
-            # --- B. FILTRAR BAM GENÓMICO (por Cromosomas) ---
-            BAM_GEN="mapeo_star/${line}Aligned.sortedByCoord.out.bam"
-            samtools view -h -b "$BAM_GEN" $(cat "${ROOT_DIR}/toxo_chr.txt") \
-                > "mapeo_only_toxo/${line}_genomic_toxo.bam"
-            samtools index "mapeo_only_toxo/${line}_genomic_toxo.bam"
-
-            # --- C. FILTRAR BAM TRANSCRIPTÓMICO (por IDs de Transcritos limpios) ---
-            BAM_TRANS="mapeo_star/${line}Aligned.toTranscriptome.out.bam"
-            
-            # Reconstruir header solo para Toxo
-            samtools view -H "$BAM_TRANS" | grep -E "^@HD|^@PG|^@CO" > tmp.sam
-            samtools view -H "$BAM_TRANS" | grep "@SQ" | grep -Ff "${ROOT_DIR}/toxo_transcripts_clean.txt" >> tmp.sam
-            # Filtrar lecturas
-            samtools view "$BAM_TRANS" | grep -Ff "${ROOT_DIR}/toxo_transcripts_clean.txt" >> tmp.sam
-            
-            # Convertir a BAM
-            samtools view -bS tmp.sam > "rsem_toxo/${line}_trans_toxo_clean.bam"
-            rm tmp.sam
+ 
+          
 
             # Conteo con RSEM ajustado a SMART-Seq v4 (unstranded)
 rsem-calculate-expression \
