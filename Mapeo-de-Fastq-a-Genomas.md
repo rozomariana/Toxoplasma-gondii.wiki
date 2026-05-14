@@ -174,7 +174,7 @@ PASO 2 EJEMPLO:
 
 
 
-```
+
 **Aclaración:** debo revisar en que formato salieron los archivos de trimitin porque sino fino no corre debo revisar si valen o no compirmidos para coregri los nomrbes ya demas sino la forma de lectura zcat o cat dependiendo sie sta o no comprimido.)
 
 ```nano mapeoSTAR.sh ```
