@@ -111,25 +111,38 @@ Al mantener las secuencias de rRNA y tRNA en el genoma de referencia, evitas el 
 #SBATCH -p normal
 #SBATCH -N 1
 #SBATCH -n 8
+#SBATCH --mem=50G
 #SBATCH -t 5-12:00:00
-#SBATCH -o salida_index_star.out
-#SBATCH -e error_index_star.err
+#SBATCH -o salida_index_final.out
+#SBATCH -e error_index_final.err
 #SBATCH --mail-user=mariana.rozor@urosario.edu.co
 #SBATCH --mail-type=ALL
 
 module load star/2.7.10b
-cat mouse_GRCm39.fa toxo_TGA4_genome.fa > dual_genome.fa
-cat mouse_GRCm39_v115.gtf toxo_TGA4.gtf > dual_annotation.gtf
-mkdir -p STAR_index_dual
+
+ROOT_DIR=$(pwd)
+INDEX_DIR="${ROOT_DIR}/STAR_index_dual_clean"
+
+cat mouse_GRCm39.fa toxo_TGA4_genome.fa > "${ROOT_DIR}/dual_genome.fa"
+
+grep -v -E 'gene_biotype "rRNA"|gene_biotype "Mt_rRNA"|gene_biotype "tRNA"|gene_biotype "Mt_tRNA"' \
+    mouse_GRCm39_v115.gtf > "${ROOT_DIR}/mouse_GRCm39_v115_noRibonoTRNA.gtf"
+
+grep -v -i 'rRNA\|ribosomal_RNA\|tRNA\|transfer_RNA' \
+    toxo_TGA4.gtf > "${ROOT_DIR}/toxo_TGA4_noRibonoTRNA.gtf"
+
+cat "${ROOT_DIR}/mouse_GRCm39_v115_noRibonoTRNA.gtf" \
+    "${ROOT_DIR}/toxo_TGA4_noRibonoTRNA.gtf" > "${ROOT_DIR}/dual_annotation_clean.gtf"
+
+mkdir -p "$INDEX_DIR"
 
 STAR \
---runThreadN 8 \
---runMode genomeGenerate \
---genomeDir STAR_index_dual \
---genomeFastaFiles dual_genome.fa \
---sjdbGTFfile dual_annotation.gtf \
---sjdbOverhang 125
-
+    --runThreadN 8 \
+    --runMode genomeGenerate \
+    --genomeDir "$INDEX_DIR" \
+    --genomeFastaFiles "${ROOT_DIR}/dual_genome.fa" \
+    --sjdbGTFfile "${ROOT_DIR}/dual_annotation_clean.gtf" \
+    --sjdbOverhang 125
 ```
 
 ``` sbatch index_genoma.sh  ```
@@ -147,12 +160,8 @@ PASO 1: Mapear cada corrida por separado (el script hace esto bien)
         → corrida1_muestra1_28DPI.bam
         → corrida2_muestra1_28DPI.bam
 
-PASO 2: FUSIONAR réplicas técnicas (samtools merge) por muestra biológica
-        → muestra1_28DPI_merged.bam   ← corrida1 + corrida2 fusionadas
-        → muestra2_28DPI_merged.bam
-
 PASO 3: CONTAR por muestra biológica (featureCounts / HTSeq)
-        → counts_muestra1_28DPI.txt
+        → counts_muestra1_28DPI.txt corrida 1 y corrida 2
         → counts_muestra2_28DPI.txt
 
 PASO 4: DESeq2 con réplicas biológicas SEPARADAS
@@ -185,19 +194,19 @@ PASO 2 EJEMPLO:
 module load star/2.7.10b
 ROOT_DIR=$(pwd)
 TRATAMIENTOS=("28DPI" "120DPI")
+GENOME_DIR="${ROOT_DIR}/STAR_index_dual_clean"
 
 for trat in "${TRATAMIENTOS[@]}"; do
     cd "${ROOT_DIR}/${trat}" || exit
 
     for dir_muestra in muestra*/; do
-        # Corregida la sangría aquí para que esté alineada con su bucle
         cd "${ROOT_DIR}/${trat}/${dir_muestra}" || exit
         mkdir -p mapeo_star
 
         for line in $(cat nombres_archivos.txt); do
             STAR \
                 --runThreadN 8 \
-                --genomeDir "${ROOT_DIR}/STAR_index_dual" \
+                --genomeDir "$GENOME_DIR" \
                 --readFilesIn "trimming_final/${line}R1_paired.fastq.gz" "trimming_final/${line}R2_paired.fastq.gz" \
                 --readFilesCommand zcat \
                 --outFileNamePrefix "mapeo_star/${line}" \
@@ -230,13 +239,12 @@ Para el seleccionar solo lo que mapeo contra T. gondii use esto para obtener los
 #SBATCH -p normal
 #SBATCH -N 1
 #SBATCH -n 8
-#SBATCH --mem=20G
+#SBATCH --mem=30G
 #SBATCH -t 2-00:00:00
 #SBATCH -o salida_filtro_toxo.out
 #SBATCH -e error_filtro_toxo.err
 #SBATCH --mail-user=mariana.rozor@urosario.edu.co
 #SBATCH --mail-type=ALL
-
 
 module load samtools
 ROOT_DIR=$(pwd)
@@ -253,40 +261,31 @@ NC_031475.1
 NC_031476.1
 EOF
 
-TRATAMIENTOS=("28DPI" "120DPI")
+TRANS_LIST="${ROOT_DIR}/toxo_transcripts_ids.txt"
+grep "gene_id" toxo_TGA4_noRibonoTRNA.gtf | cut -f9 | cut -d';' -f1 | sed 's/gene_id "//g' | sed 's/"//g' | sort -u > "$TRANS_LIST"
 
-for trat in "${TRATAMIENTOS[@]}"
-do
-    for dir_muestra in ${ROOT_DIR}/${trat}/muestra*/
-    do
+for trat in "28DPI" "120DPI"; do
+    for dir_muestra in ${ROOT_DIR}/${trat}/muestra*/; do
         MAPEO_DIR="${dir_muestra}/mapeo_star"
         TOXO_DIR="${dir_muestra}/mapeo_only_toxo"
-
-        if [ ! -d "${MAPEO_DIR}" ]; then
-            continue
-        fi
-
+        
+        [ ! -d "${MAPEO_DIR}" ] && continue
         mkdir -p "${TOXO_DIR}"
+        cd "${MAPEO_DIR}" || exit
 
-        for bam in ${MAPEO_DIR}/*Aligned.sortedByCoord.out.bam
-        do
-            if [ ! -f "${bam}" ]; then
-                continue
+        for prefix in $(ls *Aligned.sortedByCoord.out.bam | sed 's/Aligned.sortedByCoord.out.bam//'); do
+            
+            samtools index "${prefix}Aligned.sortedByCoord.out.bam"
+            samtools view -h -b "${prefix}Aligned.sortedByCoord.out.bam" $(cat "${ROOT_DIR}/toxo_chr.txt") \
+                > "${TOXO_DIR}/${prefix}_genomic_toxo.bam"
+            samtools index "${TOXO_DIR}/${prefix}_genomic_toxo.bam"
+
+            BAM_TRANS="${prefix}Aligned.toTranscriptome.out.bam"
+            if [ -f "$BAM_TRANS" ]; then
+                (samtools view -H "$BAM_TRANS" | grep -E "^@HD|^@PG|^@CO|@SQ.*TG"; \
+                 samtools view "$BAM_TRANS" | grep -Ff "$TRANS_LIST") | \
+                 samtools view -bS - > "${TOXO_DIR}/${prefix}_trans_toxo.bam"
             fi
-
-            BASENAME=$(basename "${bam}" Aligned.sortedByCoord.out.bam)
-
-            samtools index "${bam}"
-
-            samtools view \
-                -h \
-                -b \
-                "${bam}" \
-                $(cat "${ROOT_DIR}/toxo_chr.txt") \
-                > "${TOXO_DIR}/${BASENAME}_only_toxo.bam"
-
-            samtools index "${TOXO_DIR}/${BASENAME}_only_toxo.bam"
-
         done
     done
 done
@@ -322,66 +321,3 @@ Raíz/
 
 
 
-
-
-### CODIGO TODO JUNTO porque debia haebr obtenido 21 mapeo star con trasnwitos algo asi y luego fulitar ese con cormosomas de toxo y adi si havcer lo de conteos
-
-
-
-
-
-
-
-# Preparar referencia RSEM
-RSEM_REF="${ROOT_DIR}/rsem_ref"
-mkdir -p "${RSEM_REF}"
-if [ ! -f "${RSEM_REF}/ref.chrlist" ]; then
-    rsem-prepare-reference --gtf "$GTF" --num-threads 8 "$GENOME_FA" "${RSEM_REF}/ref"
-fi
-
-
- 
-          
-
-            # Conteo con RSEM ajustado a SMART-Seq v4 (unstranded)
-rsem-calculate-expression \
-    --num-threads 8 \
-    --paired-end \
-    --strandedness none \
-    --estimate-rspd \
-    --bam \
-    --no-bam-output \
-    "rsem_toxo/${line}_trans_toxo_clean.bam" \
-    "${RSEM_REF}/ref" \
-    "rsem_toxo/${line}"
-            rsem-calculate-expression \
-                --num-threads 8 \
-                --paired-end \
-                --strandedness reverse \
-                --bam \
-                --no-bam-output \
-                "rsem_toxo/${line}_trans_toxo_clean.bam" \
-                "${RSEM_REF}/ref" \
-                "rsem_toxo/${line}"
-        done
-    done
-done
-
-# Preparar referencia (Solo una vez)
-rsem-prepare-reference \
-    --gtf "$GTF" \
-    --num-threads 8 \
-    "$GENOME_FA" \
-    "${RSEM_REF}/ref"
-
-# Calcular expresión
-rsem-calculate-expression \
-    --num-threads 8 \
-    --paired-end \
-    --strandedness none \
-    --estimate-rspd \
-    --bam \
-    --no-bam-output \
-    "rsem_toxo/${line}_trans_toxo_clean.bam" \
-    "${RSEM_REF}/ref" \
-    "rsem_toxo/${line}"
