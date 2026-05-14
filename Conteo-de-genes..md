@@ -1,10 +1,10 @@
 ¿Para qué se prepara la referencia?
 RSEM no lee el archivo GTF directamente durante el conteo. En la preparación, RSEM extrae las secuencias de los transcritos del archivo FASTA usando las coordenadas del GTF y construye un índice (similar al de STAR, pero para transcritos). Sin este paso, el comando de conteo no sabe qué secuencia corresponde a qué gen.
 
-# CUAL EMPLEO RSEM (articulo base ) o htseq-count (tatiana) ??
+# RSEM 
 
 ```
-nano conteos.sh
+nano conteos_genes.sh
 #!/bin/bash
 #SBATCH -p normal
 #SBATCH -N 1
@@ -17,16 +17,12 @@ nano conteos.sh
 #SBATCH --mail-type=ALL
 
 module load rsem/1.3.3
-
 ROOT_DIR=$(pwd)
-# Usamos el FASTA de Toxo y el GTF que filtramos sin rRNA/tRNA
 GENOME_FA="${ROOT_DIR}/toxo_TGA4_genome.fa"
 GTF="${ROOT_DIR}/toxo_TGA4_noRibonoTRNA.gtf"
 RSEM_REF_DIR="${ROOT_DIR}/rsem_ref_toxo"
-
 mkdir -p "${RSEM_REF_DIR}"
 
-# 1. PREPARACIÓN DE LA REFERENCIA (Solo se hace una vez)
 if [ ! -f "${RSEM_REF_DIR}/ref.transcripts.fa" ]; then
     rsem-prepare-reference \
         --gtf "$GTF" \
@@ -35,29 +31,21 @@ if [ ! -f "${RSEM_REF_DIR}/ref.transcripts.fa" ]; then
         "${RSEM_REF_DIR}/ref"
 fi
 
-# 2. BUCLE DE CONTEO
 TRATAMIENTOS=("28DPI" "120DPI")
-
 for trat in "${TRATAMIENTOS[@]}"; do
     for dir_muestra in ${ROOT_DIR}/${trat}/muestra*/; do
-        
-        # Carpeta donde están los BAMs que filtramos con samtools
+
         INPUT_DIR="${dir_muestra}/mapeo_only_toxo"
-        # Carpeta nueva para los resultados de RSEM
         OUTPUT_DIR="${dir_muestra}/rsem_toxo"
-        
+
         [ ! -d "${INPUT_DIR}" ] && continue
         mkdir -p "${OUTPUT_DIR}"
 
-        # Buscamos los archivos _trans_toxo.bam que generamos antes
         for bam in "${INPUT_DIR}"/*_trans_toxo.bam; do
             [ ! -f "$bam" ] && continue
-            
+
             line=$(basename "$bam" _trans_toxo.bam)
 
-            # Ejecución de RSEM
-            # Nota: He dejado --strandedness reverse que es lo común en Illumina (TruSeq)
-            # Si tu kit no es stranded, cámbialo a 'none'.
             rsem-calculate-expression \
                 --num-threads 8 \
                 --paired-end \
@@ -73,7 +61,101 @@ for trat in "${TRATAMIENTOS[@]}"; do
 done
 ```
 
+```  sbatch conteos_genes.sh ```
 
+### URGENTE Conteo Exones: (PREGUNTARLÑE A LLA PROFE PORQUE NO ENCUENTRO FEATURECOUNTS O SINO ME VA TOCAR HACER COMO LO PLANEABA CON LSO SCRIPBS DE  DEXSeq porque es e si me sirve para despues para lo de isoformas  pero  la cosa es que no encuentro los scribs.py entonces tampco tengo mucho tiempo para ternminar estos proyectosss.....
+
+
+```
+#!/bin/bash
+#SBATCH -p normal
+#SBATCH -N 1
+#SBATCH -n 8
+#SBATCH --mem=20G
+#SBATCH -t 5:00:00
+#SBATCH -o salida_featureCounts.out
+#SBATCH -e error_featureCounts.err
+#SBATCH --mail-user=mariana.rozor@urosario.edu.co
+#SBATCH --mail-type=ALL
+
+module load subread/2.0.3
+ROOT_DIR=$(pwd)
+GTF="${ROOT_DIR}/toxo_TGA4_noRibonoTRNA.gtf"
+OUTPUT_DIR="${ROOT_DIR}/conteos_exones"
+mkdir -p "$OUTPUT_DIR"
+TRATAMIENTOS=("28DPI" "120DPI")
+
+for trat in "${TRATAMIENTOS[@]}"; do
+    for dir_muestra in ${ROOT_DIR}/${trat}/muestra*/; do
+
+        INPUT_DIR="${dir_muestra}/mapeo_only_toxo"
+        [ ! -d "${INPUT_DIR}" ] && continue
+
+        for bam in "${INPUT_DIR}"/*_genomic_toxo.bam; do
+            [ ! -f "$bam" ] && continue
+
+            nombre=$(basename "$bam" _genomic_toxo.bam)
+
+            featureCounts \
+                -T 8 \
+                -p \
+                -s 0 \
+                -t exon \
+                -g gene_id \
+                -a "$GTF" \
+                -o "${OUTPUT_DIR}/${nombre}_exones.count" \
+                "$bam"
+        done
+    done
+done
+```
+
+
+```
+#!/bin/bash
+#SBATCH -p normal
+#SBATCH -N 1
+#SBATCH -n 8
+#SBATCH --mem=20G
+#SBATCH -t 5:00:00
+#SBATCH -o salida_featureCounts.out
+#SBATCH -e error_featureCounts.err
+#SBATCH --mail-user=mariana.rozor@urosario.edu.co
+#SBATCH --mail-type=ALL
+
+module load subread/2.0.3
+
+ROOT_DIR=$(pwd)
+GTF="${ROOT_DIR}/toxo_TGA4_noRibonoTRNA.gtf"
+OUTPUT_DIR="${ROOT_DIR}/conteos_exones"
+mkdir -p "$OUTPUT_DIR"
+
+TRATAMIENTOS=("28DPI" "120DPI")
+
+for trat in "${TRATAMIENTOS[@]}"; do
+    for dir_muestra in ${ROOT_DIR}/${trat}/muestra*/; do
+        
+        INPUT_DIR="${dir_muestra}/mapeo_only_toxo"
+        [ ! -d "${INPUT_DIR}" ] && continue
+
+        for bam in "${INPUT_DIR}"/*_genomic_toxo.bam; do
+            [ ! -f "$bam" ] && continue
+            
+            nombre=$(basename "$bam" _genomic_toxo.bam)
+
+            featureCounts \
+                -T 8 \
+                -p \
+                -s 0 \
+                -t exon \
+                -g gene_id \
+                -a "$GTF" \
+                -o "${OUTPUT_DIR}/${nombre}_exones.count" \
+                "$bam"
+        done
+    done
+done
+```
 
 
 
