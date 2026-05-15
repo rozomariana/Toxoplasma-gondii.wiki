@@ -70,6 +70,25 @@ El uso de un genoma combinado (hospedero + parásito) en el análisis de **Dual 
 
 ---
 
+
+## Limpiar encabezados
+
+```
+awk '{print $1}' toxo_TGA4_genome.fa > toxo_limpio.fa
+awk '{print $1}' mouse_GRCm39.fa > mouse_limpio.fa
+grep -v "^#" toxo_TGA4.gtf > toxo_limpio.gtf
+grep -v "^#" mouse_GRCm39_v115.gtf > mouse_limpio.gtf
+
+#Eliminar rRNA... para evitar 
+grep -v -E 'gene_biotype "rRNA"|gene_biotype "Mt_rRNA"|gene_biotype "tRNA"|gene_biotype "Mt_tRNA"' mouse_GRCm39_v115.gtf | grep -v "^#" > mouse_final.gtf
+grep -v -E 'gbkey "rRNA"|gbkey "tRNA"|product "ribosomal RNA"|product "transfer RNA"' toxo_TGA4.gtf | grep -v "^#" > toxo_final.gtf
+
+#Union
+cat toxo_limpio.fa mouse_limpio.fa > dual_genome.fa
+cat mouse_final.gtf toxo_final.gtf > dual_annotation_clean.gtf
+
+```
+
 ### Comparación: Genoma Combinado vs. Segmentación (Secuencial)
 
 
@@ -122,6 +141,7 @@ module load star/2.7.10b
 
 ROOT_DIR=$(pwd)
 INDEX_DIR="${ROOT_DIR}/STAR_index_dual_clean"
+
 
 cat mouse_GRCm39.fa toxo_TGA4_genome.fa > "${ROOT_DIR}/dual_genome.fa"
 
