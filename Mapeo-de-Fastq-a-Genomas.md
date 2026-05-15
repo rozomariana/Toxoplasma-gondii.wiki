@@ -186,7 +186,6 @@ for trat in "${tratamientos[@]}"; do
                 --readFilesCommand zcat \
                 --outFileNamePrefix "mapeo_star/${line}" \
                 --outSAMtype BAM SortedByCoordinate \
-                --quantMode TranscriptomeSAM \
                 --twopassMode Basic \
                 --outFilterScoreMinOverLread 0.3 \
                 --outFilterMatchNminOverLread 0.3 \
@@ -209,7 +208,7 @@ Para el seleccionar solo lo que mapeo contra T. gondii use esto para obtener los
 ``` nano extract_map_toxo.sh ```
 
 ```
-!/bin/bash
+#!/bin/bash
 #SBATCH -p normal
 #SBATCH -N 1
 #SBATCH -n 8
@@ -218,15 +217,12 @@ Para el seleccionar solo lo que mapeo contra T. gondii use esto para obtener los
 #SBATCH -o filtrado_total_toxo.out
 #SBATCH -e filtrado_total_toxo.err
 
-module load samtools/1.15.1
+module load samtools
 
-dir_inicial=$(pwd)
+dir_inicial="/home/bio.pt/data/marianarozor/proyecto/archivos"
 nombres_toxo_chrs="NC_031467.1 NC_031468.1 NC_031469.1 NC_031470.1 NC_031471.1 NC_031472.1 NC_031473.1 NC_031474.1 NC_031475.1 NC_031476.1"
 
-lista_id_trans_toxo="${dir_inicial}/lista_id_trans_toxo.txt"
-grep "gene_id" toxo_TGA4.gtf | cut -f9 | cut -d';' -f1 | sed 's/gene_id "//g;s/"//g' | sort -u > "$lista_id_trans_toxo"
-
-for tratamiento in 28dpi 120dpi; do
+for tratamiento in 28DPI 120DPI; do
     for dir_muestra in ${dir_inicial}/${tratamiento}/muestra*/; do
 
         dir_mapeo="${dir_muestra}mapeo_star"
@@ -239,20 +235,21 @@ for tratamiento in 28dpi 120dpi; do
         cd "$dir_mapeo"
 
         for bam_genomico in *Aligned.sortedByCoord.out.bam; do
+            [ ! -f "$bam_genomico" ] && continue
+
             prefix=${bam_genomico%Aligned.sortedByCoord.out.bam}
 
-            samtools index "$bam_genomico"
+            [ ! -f "${bam_genomico}.bai" ] && samtools index "$bam_genomico"
+
             samtools view -b "$bam_genomico" $nombres_toxo_chrs > "${dir_toxo_mapeo}/${prefix}_genomic_toxo.bam"
 
-            bam_trans="${prefix}Aligned.toTranscriptome.out.bam"
-            if [ -f "$bam_trans" ]; then
-                samtools view -h "$bam_trans" | grep -Ff "$lista_id_trans_toxo" | samtools view -bS - > "${dir_toxo_mapeo}/${prefix}_trans_toxo.bam"
-            fi
-
             samtools collate -u -O "${dir_toxo_mapeo}/${prefix}_genomic_toxo.bam" | \
-            samtools fastq -1 "${fastq_dir}/${prefix}_toxo_r1.fastq.gz" \
-                           -2 "${fastq_dir}/${prefix}_toxo_r2.fastq.gz" \
-                           -0 /dev/null -s /dev/null -n
+            samtools fastq \
+                -1 "${fastq_dir}/${prefix}_toxo_r1.fastq.gz" \
+                -2 "${fastq_dir}/${prefix}_toxo_r2.fastq.gz" \
+                -0 /dev/null \
+                -s /dev/null \
+                -n
         done
     done
 done
@@ -288,49 +285,60 @@ done
 #SBATCH -N 1
 #SBATCH -n 8
 #SBATCH -t 5-12:00:00
-#SBATCH -o salida_index_map_toxo.out
-#SBATCH -e error_index_map_toxo.err
+#SBATCH --mem=45G
+#SBATCH -o salida_mapeo_final_toxo.out
+#SBATCH -e error_mapeo_final_toxo.err
 #SBATCH --mail-user=mariana.rozor@urosario.edu.co
 #SBATCH --mail-type=ALL
 
-
 module load star/2.7.10b
-dir_index_toxo_only="/home/bio.pt/data/marianarozor/proyecto/archivos/STAR_index_toxo"
-mkdir -p $dir_index_toxo_only
 
-STAR \
-    --runThreadN 8 \
-    --runMode genomeGenerate \
-    --genomeDir $dir_index_toxo_only \
-    --genomeFastaFiles toxo_TGA4_genome.fa \
-    --sjdbGTFfile toxo_TGA4_noRibonoTRNA.gtf \
-    --sjdbOverhang 125
+dir_raiz="/home/bio.pt/data/marianarozor/proyecto/archivos"
+dir_index_toxo="${dir_raiz}/star_index_toxo"
+genoma_toxo="${dir_raiz}/toxo_limpio.fa"
+anotacion_toxo="${dir_raiz}/toxo_final.gtf"
 
-for tratamiento in 28DPI 120DPI; do
-    for muestra in muestra1 muestra2; do
+cd "$dir_raiz" || exit
 
-        dir_muestra="/home/bio.pt/data/marianarozor/proyecto/archivos/$tratamiento/$muestra"
-        nombres_archivos="$dir_muestra/nombres_archivos.txt"
-        dir_fastq="$dir_muestra/mapeo_only_toxo/toxo_mapeado_fatq"
-        carpeta_out="$dir_muestra/mapeo_only_toxo/mapeo_final_toxo"
-        mkdir -p $carpeta_out
+awk '{print $1}' toxo_TGA4_genome.fa > "$genoma_toxo"
 
-        while read -r line; do
-            [[ -z "$line" ]] && continue
+grep -v -E 'gbkey "rRNA"|gbkey "tRNA"|product "ribosomal RNA"|product "transfer RNA"' toxo_TGA4.gtf | grep -v "^#" | awk 'BEGIN{FS=OFS="\t"} {split($1, a, " "); $1=a[1]; print}' > "$anotacion_toxo"
 
+if [ ! -d "$dir_index_toxo" ]; then
+    mkdir -p "$dir_index_toxo"
+    STAR \
+        --runThreadN 8 \
+        --runMode genomeGenerate \
+        --genomeDir "$dir_index_toxo" \
+        --genomeFastaFiles "$genoma_toxo" \
+        --sjdbGTFfile "$anotacion_toxo" \
+        --sjdbOverhang 125
+fi
+
+for trat in 28DPI 120DPI; do
+    for dir_muestra in ${dir_raiz}/${trat}/muestra*/; do
+        cd "${dir_muestra}" || exit
+
+        dir_fastq="mapeo_only_toxo/toxo_fastq"
+        dir_out="mapeo_only_toxo/mapeo_final_toxo"
+
+        [ ! -d "$dir_fastq" ] && continue
+        mkdir -p "$dir_out"
+
+        for line in $(cat nombres_archivos.txt); do
             STAR \
                 --runThreadN 8 \
-                --genomeDir $dir_index_toxo_only \
-                --readFilesIn "${dir_fastq}/${line}R1.fastq" "${dir_fastq}/${line}R2.fastq" \
-                --outFileNamePrefix "${carpeta_out}/${line}" \
+                --genomeDir "$dir_index_toxo" \
+                --readFilesIn "${dir_fastq}/${line}_toxo_r1.fastq.gz" "${dir_fastq}/${line}_toxo_r2.fastq.gz" \
+                --readFilesCommand zcat \
+                --outFileNamePrefix "${dir_out}/${line}" \
                 --outSAMtype BAM SortedByCoordinate \
                 --quantMode TranscriptomeSAM \
                 --twopassMode Basic \
                 --outFilterScoreMinOverLread 0.3 \
                 --outFilterMatchNminOverLread 0.3 \
                 --outFilterMultimapNmax 1
-
-        done < "$nombres_archivos"
+        done
     done
 done
 ```
