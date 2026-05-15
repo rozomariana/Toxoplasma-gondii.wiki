@@ -1,11 +1,5 @@
-# Flujo de trabajo:
 
-WEIMAR DIO QUE REVISALA LA INFO DE CALIDAD COMO CANTIDAD DE ARN Y DEMAS Y SABER SI ES SOLO ARNm o ARNr para saber si debo vfilyrar y que le me 
-* recomienda mejor ursar  primero trimomatic luego mapear 
-*  mejor usar trimity y no Rcorrectr
-*  mejor mapear contra genoma de raton y luego lo que no mapee es lo de toxo... paar eviatar computo...
-
-
+# Orden piline
 ```
 
 FASTQ originales
@@ -20,9 +14,10 @@ STAR mapping
 ↓
 BAM
 ↓
-featureCounts / DEXSeq
+
+RSEM / featureCounts / DEXSeq
 ↓
-DGE y DEU
+R
 
 ```
 
