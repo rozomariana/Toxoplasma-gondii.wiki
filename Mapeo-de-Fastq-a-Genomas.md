@@ -1,5 +1,5 @@
 
-### ** _EXPLICAR Y CORREGIR VERIFICACION DE LOS NOMBRESSSS_**
+### ** VERIFICACION DE LOS NOMBRES_**
 ```grep "^>" mouse_GRCm39.fa | head ```
 
 ```
@@ -30,7 +30,7 @@
 >NC_031476.1 Toxoplasma gondii ME49 chromosome VIII, whole genome shotgun sequence
 ```
 
-### **#ANOTACIONES REVISION**
+### **REVISION**
 ``` head mouse_GRCm39_v115.gtf ```
 
 ```
@@ -46,7 +46,7 @@
 1       havana  transcript      6980784 6981446 .       +       .       gene_id "ENSMUSG00000104385"; gene_version "2"; transcript_id "ENSMUST00000194393"; transcript_version "2"; gene_name "Gm7449"; gene_source "havana"; gene_biotype "processed_pseudogene"; transcript_name "Gm7449-201"; transcript_source "havana"; transcript_biotype "processed_pseudogene"; tag "gencode_basic"; tag "gencode_primary"; tag "Ensembl_canonical"; transcript_support_level "NA (assigned to previous version 1)";
 ```
 
-### TOXO
+### TOXO REVISIÓN
 ```head toxo_TGA4.gtf ```
 
 ```
@@ -66,12 +66,11 @@ NC_031467.1     RefSeq  CDS     12842   13266   .       -       0       gene_id 
 ### Justificación Metodológica: Mapeo Dual Combinado
 El uso de un genoma combinado (hospedero + parásito) en el análisis de **Dual RNA-seq** es la estrategia estándar porque permite que las lecturas "compitan" simultáneamente por ambos genomas, minimizando la asignación errónea (**cross-mapping**) de secuencias conservadas entre el ratón y *Toxoplasma*. Al indexar ambos organismos en un solo archivo, el alineador asigna cada lectura al sitio con mejor puntaje global, evitando que lecturas del parásito se "fuercen" en el genoma del hospedero (o viceversa), lo que garantiza una cuantificación precisa para la expresión diferencial. Este enfoque es el que se aplica en estudios de alta resolución para desglosar la heterogeneidad de la infección, como se detalla en la sección de métodos de **[PMC10415529](https://nih.gov)**.
 
-# REFERENCIA CON LA QUE ME ESTOY GUIANDO: Se creó un genoma de referencia personalizado combinando Mus musculus GRCm38 y Toxoplasma gondii TGA4.44. Las lecturas se alinearon con el genoma mediante STAR v 2.7.2 y la expresión génica se midió con featureCounts v 2.0.0, utilizando la configuración predeterminada
+#Se creó un genoma de referencia personalizado combinando Mus musculus GRCm38 y Toxoplasma gondii TGA4.44. Las lecturas se alinearon con el genoma mediante STAR v 2.7.2 y la expresión génica se midió con featureCounts v 2.0.0, utilizando la configuración predeterminada
 
 ---
 
-
-## Limpiar encabezados
+### Limpiar encabezados
 
 ```
 awk '{print $1}' toxo_TGA4_genome.fa > toxo_limpio.fa
@@ -79,11 +78,11 @@ awk '{print $1}' mouse_GRCm39.fa > mouse_limpio.fa
 grep -v "^#" toxo_TGA4.gtf > toxo_limpio.gtf
 grep -v "^#" mouse_GRCm39_v115.gtf > mouse_limpio.gtf
 
-#Eliminar rRNA... para evitar 
+### Eliminar rRNA... para evitar 
 grep -v -E 'gene_biotype "rRNA"|gene_biotype "Mt_rRNA"|gene_biotype "tRNA"|gene_biotype "Mt_tRNA"' mouse_GRCm39_v115.gtf | grep -v "^#" > mouse_final.gtf
 grep -v -E 'gbkey "rRNA"|gbkey "tRNA"|product "ribosomal RNA"|product "transfer RNA"' toxo_TGA4.gtf | grep -v "^#" > toxo_final.gtf
 
-#Union
+### Union
 cat toxo_limpio.fa mouse_limpio.fa > dual_genome.fa
 cat mouse_final.gtf toxo_final.gtf > dual_annotation_clean.gtf
 
@@ -119,10 +118,6 @@ Para replicar o guiar el procesamiento de estos datos, el repositorio del **Anka
 ###  Explicación de porque use Bowtie2:
 Aunque tanto Bowtie2 como STAR sirven para indexar y alinear, hay una diferencia clave en por qué tu comando es distinto (y probablemente mejor para transcriptómica):1. STAR es un alineador "Spliced"El texto que mencionaste usa Bowtie2, el cual es un alineador "DNA-centric". No maneja bien los splicing (las uniones entre exones donde se corta un intrón).Tu comando STAR está diseñado específicamente para RNA-seq. Al incluir --sjdbGTFfile y --sjdbOverhang 125, le estás enseñando a STAR dónde están las uniones de los genes para que, cuando lea el ARN, sepa cómo saltar de un exón a otro.2. Diferencias en tu comando:dual_genome.fa y dual_annotation.gtf: A diferencia del texto que solo usa el humano (GRCh38), tú estás creando un índice dual. Esto se hace normalmente cuando tienes ARN de dos fuentes (por ejemplo, humano + un virus, o humano + una bacteria) y quieres mapear todo al mismo tiempo para ver qué pertenece a quién.--sjdbOverhang 125: Esto lo optimizaste para el largo de tus lecturas (probablemente de 126 o 150 bp). Bowtie2 no utiliza este parámetro porque no "entiende" de forma nativa las uniones de los exones como lo hace STAR
 
-###  Explicación de porque no filtre los rRNA y tRNA para la parte de indexación y para el posterior mapeo:
-
-Al mantener las secuencias de rRNA y tRNA en el genoma de referencia, evitas el fenómeno conocido como "mapeo forzado". Si borraras estas secuencias del archivo FASTA, las millones de lecturas que provienen de esos genes no encontrarían su ubicación original. Al no tener su sitio exacto, el programa de alineamiento intentaría "encajarlas" a la fuerza en otros genes con secuencias similares, lo que generaría falsos positivos y haría que contaras ruido biológico como si fueran genes reales.Por otro lado, la eficiencia computacional mejora cuando el genoma está completo. Aunque parezca contradictorio, al programa le cuesta mucho menos trabajo y tiempo encontrar el sitio exacto de una lectura de rRNA si su referencia está disponible. Si se la quitas, el software debe realizar cálculos mucho más complejos intentando adivinar dónde posicionar esa lectura, lo que ralentiza el proceso y aumenta el riesgo de error.
-
 ``` nano index_genoma.sh ```
 
 ```
@@ -138,64 +133,24 @@ Al mantener las secuencias de rRNA y tRNA en el genoma de referencia, evitas el 
 #SBATCH --mail-type=ALL
 
 module load star/2.7.10b
-
-ROOT_DIR=$(pwd)
-INDEX_DIR="${ROOT_DIR}/STAR_index_dual_clean"
-
-
-cat mouse_GRCm39.fa toxo_TGA4_genome.fa > "${ROOT_DIR}/dual_genome.fa"
-
-grep -v -E 'gene_biotype "rRNA"|gene_biotype "Mt_rRNA"|gene_biotype "tRNA"|gene_biotype "Mt_tRNA"' \
-    mouse_GRCm39_v115.gtf > "${ROOT_DIR}/mouse_GRCm39_v115_noRibonoTRNA.gtf"
-
-grep -v -i 'rRNA\|ribosomal_RNA\|tRNA\|transfer_RNA' \
-    toxo_TGA4.gtf > "${ROOT_DIR}/toxo_TGA4_noRibonoTRNA.gtf"
-
-cat "${ROOT_DIR}/mouse_GRCm39_v115_noRibonoTRNA.gtf" \
-    "${ROOT_DIR}/toxo_TGA4_noRibonoTRNA.gtf" > "${ROOT_DIR}/dual_annotation_clean.gtf"
-
-mkdir -p "$INDEX_DIR"
-
+dir_ini=$(pwd)
+dir_index="${dir_ini}/STAR_index_dual_clean"
+mkdir -p "$dir_index"
 STAR \
     --runThreadN 8 \
     --runMode genomeGenerate \
-    --genomeDir "$INDEX_DIR" \
-    --genomeFastaFiles "${ROOT_DIR}/dual_genome.fa" \
-    --sjdbGTFfile "${ROOT_DIR}/dual_annotation_clean.gtf" \
+    --genomeDir "$dir_index" \
+    --genomeFastaFiles "${dir_ini}/dual_genome.fa" \
+    --sjdbGTFfile "${dir_ini}/dual_annotation_clean.gtf" \
     --sjdbOverhang 125
 ```
 
 ``` sbatch index_genoma.sh  ```
 
-### **URGENTE CORRGIR Y REVISAR E ACA EN ADELANTE:**
-PENSAR COMO HACER ESTO ANTES DE MAPEAR Y QUE SE GUARDE BIEN DONDE SE TIEN QUE GUARDAR CADA ARCHIVO CON LOS NOMBRES CORRERTOS PARA NO CONFUNCDIRMA ADEMAS TENER EN CUENTRA QUE TENGO 2 CORRRIDAS DE LA MISMA  MUESTRA BIOLOGICA
-<img width="984" height="283" alt="image" src="https://github.com/user-attachments/assets/7a075594-e243-4d08-9d5c-fc3374416755" />
-
-
 
 # MAPEO STAR 
 
-```
-PASO 1: Mapear cada corrida por separado (el script hace esto bien)
-        → corrida1_muestra1_28DPI.bam
-        → corrida2_muestra1_28DPI.bam
-
-PASO 3: CONTAR por muestra biológica (featureCounts / HTSeq)
-        → counts_muestra1_28DPI.txt corrida 1 y corrida 2
-        → counts_muestra2_28DPI.txt
-
-PASO 4: DESeq2 con réplicas biológicas SEPARADAS
-        Grupo 28DPI: muestra1, muestra2   (n=2)
-        Grupo 120DPI: muestra1, muestra2  (n=2)
-```
-
-PASO 2 EJEMPLO:
-<img width="769" height="388" alt="image" src="https://github.com/user-attachments/assets/83f25b8c-afa8-49c5-abda-23ea77859248" />
-
-
-
-
-**Aclaración:** debo revisar en que formato salieron los archivos de trimitin porque sino fino no corre debo revisar si valen o no compirmidos para coregri los nomrbes ya demas sino la forma de lectura zcat o cat dependiendo sie sta o no comprimido.)
+**Aclaración: Es necesario verificar el formato de salida de los archivos de Trimmomatic, ya que de esto depende la ejecución de los procesos posteriores. Debo confirmar si el programa acepta archivos comprimidos para ajustar los nombres de salida; asimismo, debo validar si el comando de lectura debe ser zcat o cat, según el estado de compresión de los mismo
 
 ```nano mapeoSTAR.sh ```
 
@@ -212,29 +167,29 @@ PASO 2 EJEMPLO:
 #SBATCH --mail-type=ALL
 
 module load star/2.7.10b
-ROOT_DIR=$(pwd)
-TRATAMIENTOS=("28DPI" "120DPI")
-GENOME_DIR="${ROOT_DIR}/STAR_index_dual_clean"
+dir_ini=$(pwd)
+tratamientos=("28DPI" "120DPI")
+dir_genoma_index="${dir_ini}/STAR_index_dual_clean"
 
-for trat in "${TRATAMIENTOS[@]}"; do
-    cd "${ROOT_DIR}/${trat}" || exit
+for trat in "${tratamientos[@]}"; do
+    cd "${dir_ini}/${trat}" || exit
 
     for dir_muestra in muestra*/; do
-        cd "${ROOT_DIR}/${trat}/${dir_muestra}" || exit
+        cd "${dir_ini}/${trat}/${dir_muestra}" || exit
         mkdir -p mapeo_star
 
         for line in $(cat nombres_archivos.txt); do
             STAR \
                 --runThreadN 8 \
-                --genomeDir "$GENOME_DIR" \
+                --genomeDir "$dir_genoma_index" \
                 --readFilesIn "trimming_final/${line}R1_paired.fastq.gz" "trimming_final/${line}R2_paired.fastq.gz" \
                 --readFilesCommand zcat \
                 --outFileNamePrefix "mapeo_star/${line}" \
                 --outSAMtype BAM SortedByCoordinate \
                 --quantMode TranscriptomeSAM \
                 --twopassMode Basic \
-                --outFilterScoreMinOverLread 0.6 \
-                --outFilterMatchNminOverLread 0.6 \
+                --outFilterScoreMinOverLread 0.3 \
+                --outFilterMatchNminOverLread 0.3 \
                 --outFilterMultimapNmax 1
         done
     done
@@ -246,7 +201,8 @@ done
 ``` sbatch mapeoSTAR.sh  ```
 
 
-# Separar lo que mapeo solo para _Toxoplasma gondii_
+# Separar mapeos de _Toxoplasma gondii_ 
+Obtener archivo Fastq para mas adelante mapear solo contra toxo
 
 Para el seleccionar solo lo que mapeo contra T. gondii use esto para obtener los IDs de los cromosomas:
 
@@ -255,57 +211,50 @@ Para el seleccionar solo lo que mapeo contra T. gondii use esto para obtener los
 ``` nano extract_map_toxo.sh ```
 
 ```
-#!/bin/bash
+!/bin/bash
 #SBATCH -p normal
 #SBATCH -N 1
 #SBATCH -n 8
 #SBATCH --mem=30G
 #SBATCH -t 2-00:00:00
-#SBATCH -o salida_filtro_toxo.out
-#SBATCH -e error_filtro_toxo.err
-#SBATCH --mail-user=mariana.rozor@urosario.edu.co
-#SBATCH --mail-type=ALL
+#SBATCH -o filtrado_total_toxo.out
+#SBATCH -e filtrado_total_toxo.err
 
-module load samtools
-ROOT_DIR=$(pwd)
-cat > "${ROOT_DIR}/toxo_chr.txt" << EOF
-NC_031467.1
-NC_031468.1
-NC_031469.1
-NC_031470.1
-NC_031471.1
-NC_031472.1
-NC_031473.1
-NC_031474.1
-NC_031475.1
-NC_031476.1
-EOF
+module load samtools/1.15.1
 
-TRANS_LIST="${ROOT_DIR}/toxo_transcripts_ids.txt"
-grep "gene_id" toxo_TGA4_noRibonoTRNA.gtf | cut -f9 | cut -d';' -f1 | sed 's/gene_id "//g' | sed 's/"//g' | sort -u > "$TRANS_LIST"
+dir_inicial=$(pwd)
+nombres_toxo_chrs="NC_031467.1 NC_031468.1 NC_031469.1 NC_031470.1 NC_031471.1 NC_031472.1 NC_031473.1 NC_031474.1 NC_031475.1 NC_031476.1"
 
-for trat in "28DPI" "120DPI"; do
-    for dir_muestra in ${ROOT_DIR}/${trat}/muestra*/; do
-        MAPEO_DIR="${dir_muestra}/mapeo_star"
-        TOXO_DIR="${dir_muestra}/mapeo_only_toxo"
-        
-        [ ! -d "${MAPEO_DIR}" ] && continue
-        mkdir -p "${TOXO_DIR}"
-        cd "${MAPEO_DIR}" || exit
+lista_id_trans_toxo="${dir_inicial}/lista_id_trans_toxo.txt"
+grep "gene_id" toxo_TGA4.gtf | cut -f9 | cut -d';' -f1 | sed 's/gene_id "//g;s/"//g' | sort -u > "$lista_id_trans_toxo"
 
-        for prefix in $(ls *Aligned.sortedByCoord.out.bam | sed 's/Aligned.sortedByCoord.out.bam//'); do
-            
-            samtools index "${prefix}Aligned.sortedByCoord.out.bam"
-            samtools view -h -b "${prefix}Aligned.sortedByCoord.out.bam" $(cat "${ROOT_DIR}/toxo_chr.txt") \
-                > "${TOXO_DIR}/${prefix}_genomic_toxo.bam"
-            samtools index "${TOXO_DIR}/${prefix}_genomic_toxo.bam"
+for tratamiento in 28dpi 120dpi; do
+    for dir_muestra in ${dir_inicial}/${tratamiento}/muestra*/; do
 
-            BAM_TRANS="${prefix}Aligned.toTranscriptome.out.bam"
-            if [ -f "$BAM_TRANS" ]; then
-                (samtools view -H "$BAM_TRANS" | grep -E "^@HD|^@PG|^@CO|@SQ.*TG"; \
-                 samtools view "$BAM_TRANS" | grep -Ff "$TRANS_LIST") | \
-                 samtools view -bS - > "${TOXO_DIR}/${prefix}_trans_toxo.bam"
+        dir_mapeo="${dir_muestra}mapeo_star"
+        dir_toxo_mapeo="${dir_muestra}mapeo_only_toxo"
+        fastq_dir="${dir_toxo_mapeo}/toxo_fastq"
+
+        [ ! -d "$dir_mapeo" ] && continue
+        mkdir -p "$fastq_dir"
+
+        cd "$dir_mapeo"
+
+        for bam_genomico in *Aligned.sortedByCoord.out.bam; do
+            prefix=${bam_genomico%Aligned.sortedByCoord.out.bam}
+
+            samtools index "$bam_genomico"
+            samtools view -b "$bam_genomico" $nombres_toxo_chrs > "${dir_toxo_mapeo}/${prefix}_genomic_toxo.bam"
+
+            bam_trans="${prefix}Aligned.toTranscriptome.out.bam"
+            if [ -f "$bam_trans" ]; then
+                samtools view -h "$bam_trans" | grep -Ff "$lista_id_trans_toxo" | samtools view -bS - > "${dir_toxo_mapeo}/${prefix}_trans_toxo.bam"
             fi
+
+            samtools collate -u -O "${dir_toxo_mapeo}/${prefix}_genomic_toxo.bam" | \
+            samtools fastq -1 "${fastq_dir}/${prefix}_toxo_r1.fastq.gz" \
+                           -2 "${fastq_dir}/${prefix}_toxo_r2.fastq.gz" \
+                           -0 /dev/null -s /dev/null -n
         done
     done
 done
@@ -315,28 +264,77 @@ done
 ### ORGANIZACIÓN HASTA EL MOMENTO
 
 ```
-Raíz/
-├── toxo_chr.txt                          ← creado por el script
-├── STAR_index_dual/
-├── 28DPI/
-│   ├── muestra1/
-│   │   ├── mapeo_star/                   ← BAMs originales intactos ✅
-│   │   │   ├── corrida1Aligned.sortedByCoord.out.bam
-│   │   │   └── corrida2Aligned.sortedByCoord.out.bam
-│   │   └── mapeo_only_toxo/              ← nuevo: solo Toxoplasma
-│   │       ├── corrida1_only_toxo.bam
-│   │       └── corrida2_only_toxo.bam
-│   └── muestra2/
-│       ├── mapeo_star/                   ← intacto ✅
-│       └── mapeo_only_toxo/
-└── 120DPI/
-    ├── muestra1/
-    │   ├── mapeo_star/                   ← intacto ✅
-    │   └── mapeo_only_toxo/
-    └── muestra2/
-        ├── mapeo_star/                   ← intacto ✅
-        └── mapeo_only_toxo/
+📁 Proyecto_Raiz/
+│
+├── 📁 STAR_index_dual_clean/        # Index del genoma dual
+│
+├── 📁 28DPI / 📁 120DPI/            # Grupos biológicos de cada tratamiento
+│   └── 📁 muestra_X/                # Carpeta individual por réplica
+│       ├── 📁 trimming_final/       # FASTQ originales
+│       ├── 📁 mapeo_star/           # Resultados del mapeo dual (BAM mixtos)
+│       └── 📁 mapeo_only_toxo/      # Resultados filtrados (BAM solo Toxo)
+│           └── 📁 toxo_fastq/       # Lecturas listas para el análisis final de Toxo (2 mapeo)
+│
+├── 📄 dual_genome.fa                # Genomas duales
+├── 📄 dual_annotation_clean.gtf
+└── 📄 lista_id_trans_toxo.txt       # IDs usadon para filtrar solo transcritos en toxo
+```
 
+# 2do Mapeo STAR (fastq contra Genoma de referencia indexado solo de _Toxoplasma gondii_
+
+``` nano index_and_map_only_toxo.sh ```
+
+```
+#!/bin/bash
+#SBATCH -p normal
+#SBATCH -N 1
+#SBATCH -n 8
+#SBATCH -t 5-12:00:00
+#SBATCH -o salida_index_map_toxo.out
+#SBATCH -e error_index_map_toxo.err
+#SBATCH --mail-user=mariana.rozor@urosario.edu.co
+#SBATCH --mail-type=ALL
+
+
+module load star/2.7.10b
+dir_index_toxo_only="/home/bio.pt/data/marianarozor/proyecto/archivos/STAR_index_toxo"
+mkdir -p $dir_index_toxo_only
+
+STAR \
+    --runThreadN 8 \
+    --runMode genomeGenerate \
+    --genomeDir $dir_index_toxo_only \
+    --genomeFastaFiles toxo_TGA4_genome.fa \
+    --sjdbGTFfile toxo_TGA4_noRibonoTRNA.gtf \
+    --sjdbOverhang 125
+
+for tratamiento in 28DPI 120DPI; do
+    for muestra in muestra1 muestra2; do
+
+        dir_muestra="/home/bio.pt/data/marianarozor/proyecto/archivos/$tratamiento/$muestra"
+        nombres_archivos="$dir_muestra/nombres_archivos.txt"
+        dir_fastq="$dir_muestra/mapeo_only_toxo/toxo_mapeado_fatq"
+        carpeta_out="$dir_muestra/mapeo_only_toxo/mapeo_final_toxo"
+        mkdir -p $carpeta_out
+
+        while read -r line; do
+            [[ -z "$line" ]] && continue
+
+            STAR \
+                --runThreadN 8 \
+                --genomeDir $dir_index_toxo_only \
+                --readFilesIn "${dir_fastq}/${line}R1.fastq" "${dir_fastq}/${line}R2.fastq" \
+                --outFileNamePrefix "${carpeta_out}/${line}" \
+                --outSAMtype BAM SortedByCoordinate \
+                --quantMode TranscriptomeSAM \
+                --twopassMode Basic \
+                --outFilterScoreMinOverLread 0.3 \
+                --outFilterMatchNminOverLread 0.3 \
+                --outFilterMultimapNmax 1
+
+        done < "$nombres_archivos"
+    done
+done
 ```
 
 
