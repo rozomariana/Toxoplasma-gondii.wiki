@@ -115,8 +115,8 @@ Para replicar o guiar el procesamiento de estos datos, el repositorio del **Anka
 
 # Indexación de genomas. 
 
-###  Explicación de porque use Bowtie2:
-Aunque tanto Bowtie2 como STAR sirven para indexar y alinear, hay una diferencia clave en por qué tu comando es distinto (y probablemente mejor para transcriptómica):1. STAR es un alineador "Spliced"El texto que mencionaste usa Bowtie2, el cual es un alineador "DNA-centric". No maneja bien los splicing (las uniones entre exones donde se corta un intrón).Tu comando STAR está diseñado específicamente para RNA-seq. Al incluir --sjdbGTFfile y --sjdbOverhang 125, le estás enseñando a STAR dónde están las uniones de los genes para que, cuando lea el ARN, sepa cómo saltar de un exón a otro.2. Diferencias en tu comando:dual_genome.fa y dual_annotation.gtf: A diferencia del texto que solo usa el humano (GRCh38), tú estás creando un índice dual. Esto se hace normalmente cuando tienes ARN de dos fuentes (por ejemplo, humano + un virus, o humano + una bacteria) y quieres mapear todo al mismo tiempo para ver qué pertenece a quién.--sjdbOverhang 125: Esto lo optimizaste para el largo de tus lecturas (probablemente de 126 o 150 bp). Bowtie2 no utiliza este parámetro porque no "entiende" de forma nativa las uniones de los exones como lo hace STAR
+###  Explicación 
+Para el procesamiento de datos de transcriptómica en este proyecto se seleccionó el alineador `STAR` por encima de herramientas como `bowtie2` debido a diferencias fundamentales en su algoritmo de mapeo. Mientras que `bowtie2` es un alineador centrado en adn genómico que no gestiona de forma nativa las uniones entre exones, `STAR` es un alineador de tipo `spliced-aware` diseñado específicamente para `rna-seq`. Al utilizar los parámetros `--sjdbGTFfile` y `--sjdbOverhang` con un valor de `125`, se le proporciona al programa el conocimiento previo de las coordenadas de los exones, permitiendo que las lecturas de arn puedan saltar correctamente sobre los intrones. Este valor de `125` fue optimizado específicamente para la longitud de mis lecturas de `126` pb siguiendo la recomendación técnica de utilizar la longitud de la secuencia menos uno. A diferencia de otros flujos que solo utilizan un genoma de referencia, este trabajo emplea un índice dual mediante los archivos `dual_genome.fa` y `dual_annotation_clean.gtf`. Esta estrategia permite mapear en un solo paso las lecturas pertenecientes tanto al ratón como al parásito, asegurando una clasificación precisa y evitando el ruido biológico que podría surgir de un mapeo cruzado. En resumen, el uso de `STAR` garantiza que la estructura biológica de los transcritos se mantenga intacta, lo cual es un requisito indispensable para el posterior análisis de expresión diferencial de genes y exones con herramientas como `featurecounts` y `dexseq`.
 
 ``` nano index_genoma.sh ```
 
@@ -195,8 +195,6 @@ for trat in "${tratamientos[@]}"; do
     done
 done
 ```
-
-**Explicación:** ```ROOT_DIR=$(pwd) ```  con rutas absolutas en lugar de cd relativo encadenado. Esto elimina el riesgo de perderse si algún paso falla y hace la ruta del índice siempre correcta.
 
 ``` sbatch mapeoSTAR.sh  ```
 
