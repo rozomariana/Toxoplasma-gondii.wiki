@@ -304,7 +304,8 @@ awk '{print $1}' toxo_TGA4_genome.fa > "$genoma_toxo"
 
 grep -v -E 'gbkey "rRNA"|gbkey "tRNA"|product "ribosomal RNA"|product "transfer RNA"' toxo_TGA4.gtf | grep -v "^#" | awk 'BEGIN{FS=OFS="\t"} {split($1, a, " "); $1=a[1]; print}' > "$anotacion_toxo"
 
-if [ ! -d "$dir_index_toxo" ]; then
+# Si la carpeta no existe o está vacía, genera el índice corregido
+if [ ! -d "$dir_index_toxo" ] || [ -z "$(ls -A "$dir_index_toxo")" ]; then
     mkdir -p "$dir_index_toxo"
     STAR \
         --runThreadN 8 \
@@ -312,7 +313,8 @@ if [ ! -d "$dir_index_toxo" ]; then
         --genomeDir "$dir_index_toxo" \
         --genomeFastaFiles "$genoma_toxo" \
         --sjdbGTFfile "$anotacion_toxo" \
-        --sjdbOverhang 125
+        --sjdbOverhang 125 \
+        --genomeSAindexNbases 11
 fi
 
 for trat in 28DPI 120DPI; do
@@ -322,7 +324,7 @@ for trat in 28DPI 120DPI; do
         dir_fastq="mapeo_only_toxo/toxo_fastq"
         dir_out="mapeo_only_toxo/mapeo_final_toxo"
 
-        [ ! -d "$dir_fastq" ] && continue
+        [ ! -d "$dir_fastq" ] && { cd "$dir_raiz"; continue; }
         mkdir -p "$dir_out"
 
         for line in $(cat nombres_archivos.txt); do
@@ -339,6 +341,9 @@ for trat in 28DPI 120DPI; do
                 --outFilterMatchNminOverLread 0.3 \
                 --outFilterMultimapNmax 1
         done
+        
+        # Regresa de forma segura al directorio raíz antes de evaluar la siguiente muestra
+        cd "$dir_raiz" || exit
     done
 done
 ```
