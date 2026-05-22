@@ -201,8 +201,8 @@ res_df$gene <- rownames(res_df)
 res_df <- res_df %>%
   mutate(
     significance = case_when(
-      padj < 0.05 & log2FoldChange >  1 ~ "Up in 120DPI",
-      padj < 0.05 & log2FoldChange < -1 ~ "Down in 120DPI",
+      padj < 0.05 & log2FoldChange >  2 ~ "Up in 120DPI",
+      padj < 0.05 & log2FoldChange < -2 ~ "Down in 120DPI",
       TRUE                               ~ "Not significant"
     )
   )
